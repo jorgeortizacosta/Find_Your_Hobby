@@ -1,1 +1,1651 @@
-print "Hello World"
+<!DOCTYPE html> 
+
+<html lang="en"> 
+
+<head> 
+
+    <meta charset="UTF-8"> 
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+
+    <title data-translate="pageTitle">Find Your Hobby - Discover Your Passion</title> 
+
+ 
+
+    <!-- Tailwind CSS CDN --> 
+
+    <script src="https://cdn.tailwindcss.com"></script> 
+
+ 
+
+    <!-- Tailwind CSS Configuration --> 
+
+    <script> 
+
+        tailwind.config = { 
+
+            theme: { 
+
+                extend: { 
+
+                    colors: { 
+
+                        'primary-teal': '#20c997', 
+
+                        'dark-teal': '#17a2b8', 
+
+                        'accent-coral': '#fd7e14', 
+
+                        'dark-coral': '#e68a00', 
+
+                        'light-bg-start': '#F0F8FF', 
+
+                        'light-bg-end': '#E0F7FA', 
+
+                        'text-dark': '#212529', 
+
+                        'text-medium': '#495057', 
+
+                        'text-light': '#6c757d', 
+
+                    } 
+
+                } 
+
+            } 
+
+        } 
+
+    </script> 
+
+ 
+
+    <!-- Fuentes y Font Awesome --> 
+
+    <link href="https://fonts.googleapis.com/css?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet"> 
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"> 
+
+ 
+
+    <!-- Leaflet CSS (para el mapa) --> 
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/> 
+
+    <!-- Leaflet MarkerCluster CSS (para agrupar marcadores) --> 
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" /> 
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" /> 
+
+ 
+
+    <style> 
+
+        /* Estilos Globales */ 
+
+        body { 
+
+            font-family: 'Inter', sans-serif; 
+
+            background: linear-gradient(to bottom right, #F0F8FF, #E0F7FA); 
+
+            color: #212529; 
+
+        } 
+
+        .gradient-button { 
+
+            background: linear-gradient(to right, #20c997, #17a2b8); 
+
+            transition: background 0.3s ease, transform 0.1s ease-out, box-shadow 0.3s ease; 
+
+        } 
+
+        .gradient-button:hover { 
+
+            background: linear-gradient(to right, #17a2b8, #20c997); 
+
+            box-shadow: 0 8px 25px rgba(32, 201, 151, 0.3); 
+
+        } 
+
+        .gradient-button:active { transform: scale(0.98); } 
+
+        .nav-link.active { 
+
+            border-bottom: 2px solid #20c997; 
+
+            font-weight: 600; 
+
+            color: #20c997; 
+
+        } 
+
+        .modal { 
+
+            display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; 
+
+            overflow: auto; background-color: rgba(0,0,0,0.6); justify-content: center; align-items: center; 
+
+            animation: fadeIn 0.3s ease-out; 
+
+        } 
+
+        .modal-content { 
+
+            background-color: #fefefe; margin: auto; padding: 30px; border-radius: 12px; 
+
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2); position: relative; max-width: 800px; 
+
+            width: 90%; animation: slideIn 0.3s ease-out; 
+
+        } 
+
+        .close-button { 
+
+            color: #aaa; position: absolute; top: 15px; right: 25px; font-size: 28px; 
+
+            font-weight: bold; cursor: pointer; transition: color 0.2s ease; 
+
+        } 
+
+        .close-button:hover, .close-button:focus { color: #20c997; } 
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } } 
+
+        @keyframes slideIn { from { transform: translateY(-30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } } 
+
+ 
+
+        /* Estilos para el mapa */ 
+
+        #hobby-map-home, #hobby-map-events { 
+
+            height: 400px; 
+
+            width: 100%; 
+
+            border-radius: 12px; 
+
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); 
+
+            margin-bottom: 1rem; 
+
+            background-color: #e0e0e0; 
+
+        } 
+
+        @media (min-width: 768px) { 
+
+            #hobby-map-home, #hobby-map-events { 
+
+                height: 500px; 
+
+            } 
+
+        } 
+
+         
+
+        /* Resto de tus estilos */ 
+
+        @media (min-width: 768px) { 
+
+            .browse-content { display: flex; flex-direction: row; gap: 1.5rem; } 
+
+            .filters-panel { width: 300px; flex-shrink: 0; position: sticky; top: 20px; align-self: flex-start; max-height: calc(100vh - 120px); overflow-y: auto; } 
+
+            .map-and-listings { flex-grow: 1; } 
+
+        } 
+
+        .hobby-image-container { width: 100%; height: 200px; overflow: hidden; border-radius: 8px; position: relative; display: flex; justify-content: center; align-items: center; background-color: #f7f7f7; } 
+
+        .hobby-image { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 1s ease-in-out; } 
+
+        .hobby-image.active { opacity: 1; } 
+
+        .hobby-icon { font-size: 4rem; color: #20c997; opacity: 0; transition: opacity 1s ease-in-out; position: absolute; } 
+
+        .hobby-icon.active { opacity: 1; } 
+
+        .how-it-works-step { display: flex; align-items: center; margin-bottom: 2rem; background-color: #fff; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); transition: transform 0.2s ease, box-shadow 0.2s ease; } 
+
+        .how-it-works-step:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0,0,0,0.12); } 
+
+        .how-it-works-number { font-size: 3rem; font-weight: 800; color: #20c997; margin-right: 1.5rem; line-height: 1; flex-shrink: 0; width: 60px; text-align: center; } 
+
+        .how-it-works-content h4 { font-size: 1.5rem; font-weight: 700; color: #212529; margin-bottom: 0.5rem; } 
+
+        .how-it-works-content p { font-size: 1rem; color: #495057; line-height: 1.6; } 
+
+        .event-card { background-color: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); overflow: hidden; transition: transform 0.2s ease, box-shadow 0.2s ease; } 
+
+        .event-card:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(0,0,0,0.12); } 
+
+        .event-card img { width: 100%; height: 200px; object-fit: cover; } 
+
+        .event-card-content { padding: 1.5rem; } 
+
+        .event-card h4 { font-size: 1.75rem; font-weight: 700; color: #212529; margin-bottom: 0.5rem; } 
+
+        .event-card p{ color: #495057; font-size: 0.95rem; margin-bottom: 0.75rem; } 
+
+        .event-card .event-date { font-weight: 600; color: #20c997; } 
+
+        .event-card .event-location { color: #6c757d; } 
+
+        .community-post { background-color: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); padding: 1.5rem; margin-bottom: 1.5rem; } 
+
+        .community-post-header { display: flex; align-items: center; margin-bottom: 1rem; } 
+
+        .community-post-avatar { width: 48px; height: 48px; border-radius: 50%; background-color: #eee; display: flex; justify-content: center; align-items: center; font-size: 1.5rem; color: #6c757d; margin-right: 0.75rem; } 
+
+        .community-post-username { font-weight: 600; color: #212529; } 
+
+        .community-post-hobby { font-size: 0.85rem; color: #20c997; font-weight: 500; } 
+
+        .community-post-image { width: 100%; height: 250px; object-fit: cover; border-radius: 8px; margin-top: 1rem; margin-bottom: 1rem; } 
+
+        .community-post-actions { display: flex; gap: 1rem; margin-top: 1rem; } 
+
+        .community-post-actions button { background: none; border: none; color: #495057; cursor: pointer; display: flex; align-items: center; font-size: 0.9rem; transition: color 0.2s ease; } 
+
+        .community-post-actions button:hover { color: #20c997; } 
+
+        .community-post-actions button i { margin-right: 0.4rem; } 
+
+        .faq-item { border-bottom: 1px solid #e0e0e0; padding-bottom: 10px; margin-bottom: 10px; } 
+
+        .faq-item:last-child { border-bottom: none; } 
+
+        .faq-question-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background-color: #fefefe; cursor: pointer; font-weight: 600; color: #212529; border-radius: 8px; transition: background-color 0.3s ease; } 
+
+        .faq-question-header:hover { background-color: #f5f5f5; } 
+
+        .faq-question-header .toggle-icon { font-size: 1.5rem; color: #20c997; transition: transform 0.3s ease; } 
+
+        .faq-answer-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-out, padding 0.4s ease-out; padding: 0 20px; color: #495057; background-color: #ffffff; border-radius: 0 0 8px 8px; line-height: 1.6; } 
+
+        .faq-item.active .faq-question-header .toggle-icon { transform: rotate(45deg); } 
+
+        .faq-item.active .faq-answer-content { padding: 15px 20px; max-height: 500px; } 
+
+        .hero-section { position: relative; height: 600px; overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); } 
+
+        .hero-background-image { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.5s ease-in-out; } 
+
+        .hero-background-image.active { opacity: 1; } 
+
+        .hero-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.5); z-index: 1; } 
+
+        .hero-content { position: relative; z-index: 2; color: white; max-width: 900px; padding: 2rem; } 
+
+        .hero-headline { font-size: 3.5rem; line-height: 1.2; margin-bottom: 1rem; font-weight: 800; } 
+
+        .hero-text { font-size: 1.25rem; line-height: 1.6; margin-bottom: 2.5rem; } 
+
+        .testimonial-carousel-container { position: relative; overflow: hidden; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); background-color: #fff; padding: 2rem; } 
+
+        .testimonial-slide { display: none; text-align: center; padding: 1rem; animation: fadeIn 0.8s ease-in-out; } 
+
+        .testimonial-slide.active { display: block; } 
+
+        .testimonial-quote { font-size: 1.5rem; font-style: italic; color: #212529; margin-bottom: 1rem; line-height: 1.5; } 
+
+        .testimonial-author { font-weight: 600; color: #20c997; font-size: 1.1rem; } 
+
+        .carousel-dots { display: flex; justify-content: center; margin-top: 1.5rem; } 
+
+        .dot { height: 10px; width: 10px; margin: 0 5px; background-color: #bbb; border-radius: 50%; display: inline-block; transition: background-color 0.6s ease; cursor: pointer; } 
+
+        .dot.active { background-color: #20c997; } 
+
+        .cta-section { background: linear-gradient(to right, #20c997, #17a2b8); padding: 4rem 2rem; border-radius: 12px; text-align: center; color: white; box-shadow: 0 8px 20px rgba(0,0,0,0.2); } 
+
+        .cta-section h3 { font-size: 3rem; font-weight: 800; margin-bottom: 1.5rem; } 
+
+        .cta-section p { font-size: 1.25rem; margin-bottom: 2.5rem; } 
+
+        .cta-buttons .gradient-button:hover { background: #f0f0f0; color: #495057; box-shadow: 0 6px 15px rgba(0,0,0,0.3); } 
+
+        footer { background-color: #212529; color: #E0F7FA; padding: 3rem 1rem; border-top: 5px solid #20c997; } 
+
+        footer .footer-content { display: flex; flex-wrap: wrap; justify-content: space-around; max-width: 1200px; margin: 0 auto; gap: 2rem; } 
+
+        footer .footer-section { flex: 1; min-width: 200px; margin-bottom: 1.5rem; } 
+
+        footer .footer-section h4 { font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; color: #20c997; } 
+
+        footer .footer-section ul { list-style: none; padding: 0; } 
+
+        footer .footer-section ul li a { color: #E0F7FA; text-decoration: none; transition: color 0.2s ease; padding: 0.25rem 0; display: block; } 
+
+        footer .footer-section ul li a:hover { color: #20c997; } 
+
+        footer .social-icons { display: flex; gap: 1rem; margin-top: 1rem; } 
+
+        footer .social-icons a { color: #E0F7FA; font-size: 1.5rem; transition: color 0.2s ease; } 
+
+        footer .social-icons a:hover { color: #20c997; } 
+
+        footer .footer-bottom { text-align: center; padding-top: 2rem; margin-top: 2rem; border-top: 1px solid rgba(224, 247, 250, 0.2); font-size: 0.9rem; } 
+
+        .mobile-menu-button { display: none; font-size: 1.8rem; color: #212529; cursor: pointer; } 
+
+        .mobile-nav-menu { display: none; flex-direction: column; position: absolute; top: 70px; left: 0; width: 100%; background-color: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.1); z-index: 999; border-radius: 0 0 8px 8px; overflow: hidden; } 
+
+        .mobile-nav-menu.active { display: flex; } 
+
+        .mobile-nav-menu li { width: 100%; text-align: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0; } 
+
+        .mobile-nav-menu li:last-child { border-bottom: none; } 
+
+        .mobile-nav-menu a { display: block; padding: 0.5rem 1rem; color: #212529; font-weight: 500; transition: background-color 0.2s ease; } 
+
+        .mobile-nav-menu a:hover { background-color: #f5f5f5; } 
+
+        .mobile-nav-menu .nav-link.active { background-color: #e0f7fa; color: #20c997; border-bottom: none; } 
+
+        @media (max-width: 767px) { 
+
+            .nav-menu-desktop, .language-dropdown-desktop { display: none; } 
+
+            .mobile-menu-button { display: block; } 
+
+            .hero-headline { font-size: 2.5rem; } 
+
+            .hero-text { font-size: 1rem; } 
+
+            .gradient-button { padding: 1rem 2rem; font-size: 1rem; } 
+
+            .browse-content { flex-direction: column; } 
+
+            .filters-panel { width: 100%; position: static; max-height: none; } 
+
+            .grid-cols-1.md\:grid-cols-2.lg\:grid-cols-3 { grid-template-columns: 1fr; } 
+
+            .cta-section h3 { font-size: 2rem; } 
+
+            .cta-section p { font-size: 1rem; } 
+
+            .cta-buttons { flex-direction: column; } 
+
+            .cta-buttons .gradient-button { width: 100%; } 
+
+            footer .footer-content { flex-direction: column; text-align: center; } 
+
+            footer .footer-section { min-width: unset; width: 100%; } 
+
+            footer .social-icons { justify-content: center; } 
+
+        } 
+
+    </style> 
+
+</head> 
+
+<body class="selection:bg-primary-teal selection:text-white"> 
+
+ 
+
+    <header class="bg-white shadow-md py-4 px-6 sticky top-0 z-50"> 
+
+        <nav class="container mx-auto flex justify-between items-center relative"> 
+
+            <div class="flex items-center space-x-3"> 
+
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#20c997" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-compass"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg> 
+
+                <h1 class="text-2xl font-bold text-gray-800">Find Your <span class="text-primary-teal">Hobby</span></h1> 
+
+            </div> 
+
+            <ul class="flex space-x-8 nav-menu-desktop"> 
+
+                <li><a href="#home" class="nav-link text-gray-700 hover:text-primary-teal pb-1 transition-colors active" data-tab="home" onclick="showTab('home')"><i class="fas fa-home mr-2"></i><span data-translate="home">Home</span></a></li> 
+
+                <li><a href="#events" class="nav-link text-gray-700 hover:text-primary-teal pb-1 transition-colors" data-tab="events" onclick="showTab('events')"><i class="fas fa-calendar-alt mr-2"></i><span data-translate="events">Events</span></a></li> 
+
+                <li><a href="#community" class="nav-link text-gray-700 hover:text-primary-teal pb-1 transition-colors" data-tab="community" onclick="showTab('community')"><i class="fas fa-users mr-2"></i><span data-translate="community">Community</span></a></li> 
+
+                <li><a href="#how-it-works" class="nav-link text-gray-700 hover:text-primary-teal pb-1 transition-colors" data-tab="how-it-works" onclick="showTab('how-it-works')"><i class="fas fa-question-circle mr-2"></i><span data-translate="howItWorks">How it works?</span></a></li> 
+
+                <li><a href="#offer-a-class" class="nav-link text-gray-700 hover:text-primary-teal pb-1 transition-colors" data-tab="offer-a-class" onclick="showTab('offer-a-class')"><i class="fas fa-chalkboard-teacher mr-2"></i><span data-translate="offerAClass">Offer a Class</span></a></li> 
+
+                <li><a href="#profile" class="nav-link text-gray-700 hover:text-primary-teal pb-1 transition-colors" data-tab="profile" onclick="showTab('profile')"><i class="fas fa-user-circle mr-2"></i><span data-translate="profile">Profile</span></a></li> 
+
+            </ul> 
+
+            <div class="relative inline-block text-left language-dropdown-desktop"> 
+
+                <div><button type="button" class="inline-flex justify-center w-full rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-teal" id="language-menu-button" aria-expanded="true" aria-haspopup="true"><span id="selected-language">English</span><i class="fas fa-chevron-down -mr-1 ml-2 h-5 w-5 text-gray-400"></i></button></div> 
+
+                <div class="origin-top-right absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none hidden" role="menu" aria-orientation="vertical" aria-labelledby="language-menu-button" tabindex="-1" id="language-dropdown-content"> 
+
+                    <div class="py-1" role="none"> 
+
+                        <a href="#" onclick="setLanguage('en')" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem" tabindex="-1">English</a> 
+
+                        <a href="#" onclick="setLanguage('de')" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem" tabindex="-1">Deutsch</a> 
+
+                        <a href="#" onclick="setLanguage('es')" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem" tabindex="-1">Español</a> 
+
+                    </div> 
+
+                </div> 
+
+            </div> 
+
+            <button class="mobile-menu-button" id="mobile-menu-button" aria-label="Toggle mobile menu"><i class="fas fa-bars"></i></button> 
+
+        </nav> 
+
+        <ul class="mobile-nav-menu" id="mobile-nav-menu"> 
+
+            <li><a href="#home" class="nav-link text-gray-700 hover:text-primary-teal py-2 px-4" data-tab="home" onclick="showTab('home'); toggleMobileMenu();"><i class="fas fa-home mr-2"></i><span data-translate="home">Home</span></a></li> 
+
+            <li><a href="#events" class="nav-link text-gray-700 hover:text-primary-teal py-2 px-4" data-tab="events" onclick="showTab('events'); toggleMobileMenu();"><i class="fas fa-calendar-alt mr-2"></i><span data-translate="events">Events</span></a></li> 
+
+            <li><a href="#community" class="nav-link text-gray-700 hover:text-primary-teal py-2 px-4" data-tab="community" onclick="showTab('community'); toggleMobileMenu();"><i class="fas fa-users mr-2"></i><span data-translate="community">Community</span></a></li> 
+
+            <li><a href="#how-it-works" class="nav-link text-gray-700 hover:text-primary-teal py-2 px-4" data-tab="how-it-works" onclick="showTab('how-it-works'); toggleMobileMenu();"><i class="fas fa-question-circle mr-2"></i><span data-translate="howItWorks">How it works?</span></a></li> 
+
+            <li><a href="#offer-a-class" class="nav-link text-gray-700 hover:text-primary-teal py-2 px-4" data-tab="offer-a-class" onclick="showTab('offer-a-class'); toggleMobileMenu();"><i class="fas fa-chalkboard-teacher mr-2"></i><span data-translate="offerAClass">Offer a Class</span></a></li> 
+
+            <li><a href="#profile" class="nav-link text-gray-700 hover:text-primary-teal py-2 px-4" data-tab="profile" onclick="showTab('profile'); toggleMobileMenu();"><i class="fas fa-user-circle mr-2"></i><span data-translate="profile">Profile</span></a></li> 
+
+            <li class="px-4 py-2"> 
+
+                <div class="relative"> 
+
+                    <button type="button" class="inline-flex justify-center w-full rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-teal" id="language-menu-button-mobile" aria-expanded="true" aria-haspopup="true"><span id="selected-language-mobile">English</span><i class="fas fa-chevron-down -mr-1 ml-2 h-5 w-5 text-gray-400"></i></button> 
+
+                </div> 
+
+                <div class="origin-top-right relative mt-2 w-full rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none hidden" id="language-dropdown-mobile-content"> 
+
+                    <div class="py-1"> 
+
+                        <a href="#" onclick="setLanguage('en'); toggleMobileMenu();" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">English</a> 
+
+                        <a href="#" onclick="setLanguage('de'); toggleMobileMenu();" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Deutsch</a> 
+
+                        <a href="#" onclick="setLanguage('es'); toggleMobileMenu();" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Español</a> 
+
+                    </div> 
+
+                </div> 
+
+            </li> 
+
+        </ul> 
+
+    </header> 
+
+ 
+
+    <main class="container mx-auto px-4 py-8"> 
+
+        <!-- Home Tab Content --> 
+
+        <section id="home" class="tab-content"> 
+
+            <!-- Hero Section --> 
+
+            <section class="hero-section mb-12"> 
+
+                <img src="https://images.pexels.com/photos/33012866/pexels-photo-33012866.jpeg" alt="Hero Background 1" class="hero-background-image active"> 
+
+                <img src="https://images.pexels.com/photos/933255/pexels-photo-933255.jpeg" class="hero-background-image"> 
+
+                <img src="https://images.pexels.com/photos/3990842/pexels-photo-3990842.jpeg" alt="Hero Background 3" class="hero-background-image"> 
+
+                <div class="hero-overlay"></div> 
+
+                <div class="hero-content"> 
+
+                    <h2 class="hero-headline" data-translate="heroHeadline">Discover Your Next Passion.<br>Try Free Local Classes.</h2> 
+
+                    <p class="hero-text" data-translate="heroText">Break out and explore your city through free trial classes, from <span class='font-bold'>Aerial Yoga</span> to <span class='font-bold'>Street Art</span>. Try new hobbies, meet cool people, and discover what truly excites you.</p> 
+
+                    <a href="#browse-content-on-homepage" class="gradient-button text-white font-bold py-4 px-10 rounded-full text-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 ease-in-out" data-translate="findFreeClass"> Find your FREE class </a> 
+
+                </div> 
+
+            </section> 
+
+ 
+
+            <!-- Browse Classes Content --> 
+
+            <section id="browse-content-on-homepage" class="py-12"> 
+
+                <h2 class="text-4xl font-bold text-center text-gray-900 mb-10" data-translate="browseClassesTitle">Browse Our Free Trial Classes</h2> 
+
+                <div class="browse-content flex-col md:flex-row"> 
+
+                    <!-- Filters Panel --> 
+
+                    <div class="filters-panel bg-white p-6 rounded-xl shadow-lg w-full md:w-300px"> 
+
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6" data-translate="filters">Filters</h3> 
+
+                        <div class="mb-6"> 
+
+                            <label for="category-select" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="category">Category</label> 
+
+                            <!-- === INICIO DE CAMBIOS: ACTUALIZAR LLAMADA A FUNCIÓN === --> 
+
+                            <select id="category-select" class="w-full p-3 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-primary-teal" onchange="updateHomeListings()"> 
+
+                            <!-- === FIN DE CAMBIOS === --> 
+
+                                <option value="" data-translate="allCategories">All Categories</option> 
+
+                                <option value="dance" data-translate="dance">Dance</option> 
+
+                                <option value="art" data-translate="art">Art & Crafts</option> 
+
+                                <option value="wellness" data-translate="wellness">Wellness</option> 
+
+                                <option value="music" data-translate="music">Music</option> 
+
+                                <option value="cooking" data-translate="cooking">Cooking</option> 
+
+                                <option value="language" data-translate="language">Language</option> 
+
+                            </select> 
+
+                        </div> 
+
+                        <div class="mb-6"> 
+
+                            <label for="location-input" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="location">Location</label> 
+
+                            <!-- === INICIO DE CAMBIOS: ACTUALIZAR LLAMADA A FUNCIÓN === --> 
+
+                            <input type="text" id="location-input" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="Stuttgart" onkeyup="updateHomeListings()"> 
+
+                            <!-- === FIN DE CAMBIOS === --> 
+
+                        </div> 
+
+                        <div class="mb-6"> 
+
+                            <label for="date-select" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="date">Date</label> 
+
+                            <!-- === INICIO DE CAMBIOS: ACTUALIZAR LLAMADA A FUNCIÓN === --> 
+
+                            <input type="date" id="date-select" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" onchange="updateHomeListings()"> 
+
+                            <!-- === FIN DE CAMBIOS === --> 
+
+                        </div> 
+
+                        <button class="gradient-button text-white font-bold py-3 px-6 rounded-full w-full shadow-md hover:shadow-lg transition-all duration-300 ease-in-out" data-translate="applyFilters">Apply Filters</button> 
+
+                    </div> 
+
+ 
+
+                    <!-- Map and Listings --> 
+
+                    <div class="map-and-listings flex-grow"> 
+
+                        <div id="hobby-map-home" class="mb-6"></div> 
+
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6" data-translate="availableClasses">Available Classes Near You</h3> 
+
+                        <div id="classes-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"> 
+
+                             
+
+                            <!-- Tarjetas de ejemplo y lugares reales --> 
+
+                            <div class="event-card" data-category="dance" data-location="Vaihingen" data-date="2025-07-22" data-lat="48.7303" data-lon="9.1085" data-type="class" data-review="A fantastic introduction to salsa with passionate instructors. Highly recommended for beginners!" data-rating="4.8"> 
+
+                                <img src="https://images.pexels.com/photos/8281151/pexels-photo-8281151.jpeg" alt="Salsa Class"> 
+
+                                <div class="event-card-content"> 
+
+                                    <h4>Intro to Salsa Dancing</h4> 
+
+                                    <p class="event-date"><i class="far fa-calendar-alt mr-2 text-primary-teal"></i>July 22, 2025 - 7:00 PM</p> 
+
+                                    <p class="event-location"><i class="fas fa-map-marker-alt mr-2 text-primary-teal"></i>Rhythm Dance School, Vaihingen</p> 
+
+                                    <p class="text-gray-600 text-sm">Learn the fundamental steps of Salsa. No partner needed! Fun guaranteed.</p> 
+
+                                    <button class="gradient-button text-white font-bold py-2 px-4 rounded-full mt-4 w-full" onclick="openModal('classDetailModal')">Book Free Trial</button> 
+
+                                </div> 
+
+                            </div> 
+
+                            <div class="event-card" data-category="art" data-location="Stuttgart-Mitte" data-date="2025-07-25" data-lat="48.7758" data-lon="9.1829" data-type="class" data-review="A very relaxing and creative atmosphere. The teacher was patient and helpful." data-rating="4.9"> 
+
+                                <img src="https://images.pexels.com/photos/3094225/pexels-photo-3094225.jpeg" alt="Pottery Workshop"> 
+
+                                <div class="event-card-content"> 
+
+                                    <h4>Beginner's Pottery Workshop</h4> 
+
+                                    <p class="event-date"><i class="far fa-calendar-alt mr-2 text-primary-teal"></i>July 25, 2025 - 6:00 PM</p> 
+
+                                    <p class="event-location"><i class="fas fa-map-marker-alt mr-2 text-primary-teal"></i>Creative Clay Studio, Stuttgart-Mitte</p> 
+
+                                    <p class="text-gray-600 text-sm">Discover the joy of pottery. All materials provided. No experience necessary.</p> 
+
+                                    <button class="gradient-button text-white font-bold py-2 px-4 rounded-full mt-4 w-full" onclick="openModal('classDetailModal')">Book Free Trial</button> 
+
+                                </div> 
+
+                            </div> 
+
+                            <div class="event-card" data-category="wellness" data-location="Bad Cannstatt" data-date="2025-07-20" data-lat="48.8055" data-lon="9.2162" data-type="class" data-review="Perfect way to start the day. The studio is beautiful and has a calming energy." data-rating="5.0"> 
+
+                                <img src="https://images.pexels.com/photos/917732/pexels-photo-917732.jpeg" alt="Yoga Class"> 
+
+                                <div class="event-card-content"> 
+
+                                    <h4>Morning Yoga Flow</h4> 
+
+                                    <p class="event-date"><i class="far fa-calendar-alt mr-2 text-primary-teal"></i>July 20, 2025 - 9:00 AM</p> 
+
+                                    <p class="event-location"><i class="fas fa-map-marker-alt mr-2 text-primary-teal"></i>Peaceful Mind Studio, Bad Cannstatt</p> 
+
+                                    <p class="text-gray-600 text-sm">Start your day with a refreshing yoga session. All levels welcome.</p> 
+
+                                    <button class="gradient-button text-white font-bold py-2 px-4 rounded-full mt-4 w-full" onclick="openModal('classDetailModal')">Book Free Trial</button> 
+
+                                </div> 
+
+                            </div> 
+
+                            <div class="event-card" data-category="dance" data-location="Stuttgart-Feuerbach" data-lat="48.8235" data-lon="9.2152" data-type="place" data-review="Benji is a fantastic teacher! So much energy and fun in every class." data-rating="4.9"> 
+
+                                <img src="https://placehold.co/600x400/20c997/FFFFFF?text=Dance" alt="Dance School"> 
+
+                                <div class="event-card-content"> 
+
+                                    <h4>Dance With Benji</h4> 
+
+                                    <p class="event-location"><i class="fas fa-map-marker-alt mr-2 text-primary-teal"></i>Krefelder Str. 11, Feuerbach</p> 
+
+                                    <p class="text-gray-600 text-sm">Specializing in high-energy dance fitness and choreography classes.</p> 
+
+                                    <button class="gradient-button text-white font-bold py-2 px-4 rounded-full mt-4 w-full" onclick="openSchoolInfoModal(this)">View Details</button> 
+
+                                </div> 
+
+                            </div> 
+
+                            <div class="event-card" data-category="dance" data-location="Stuttgart-Bad Cannstatt" data-lat="48.8142" data-lon="9.2223" data-type="place" data-review="The best place in Stuttgart to learn Bachata. The community is very welcoming." data-rating="5.0"> 
+
+                                <img src="https://placehold.co/600x400/17a2b8/FFFFFF?text=Bachata" alt="Bachata School"> 
+
+                                <div class="event-card-content"> 
+
+                                    <h4>Sabor a Bachata</h4> 
+
+                                    <p class="event-location"><i class="fas fa-map-marker-alt mr-2 text-primary-teal"></i>Quellenstraße 7, Bad Cannstatt</p> 
+
+                                    <p class="text-gray-600 text-sm">Authentic Bachata classes for all levels, from beginners to advanced dancers.</p> 
+
+                                    <button class="gradient-button text-white font-bold py-2 px-4 rounded-full mt-4 w-full" onclick="openSchoolInfoModal(this)">View Details</button> 
+
+                                </div> 
+
+                            </div> 
+
+                            <div class="event-card" data-category="art" data-location="Stuttgart-Mitte" data-lat="48.7946" data-lon="9.1771" data-type="place" data-review="A prestigious institution with amazing resources for aspiring artists." data-rating="4.7"> 
+
+                                <img src="https://placehold.co/600x400/fd7e14/FFFFFF?text=Art" alt="Art Academy"> 
+
+                                <div class="event-card-content"> 
+
+                                    <h4>State Academy of Fine Arts</h4> 
+
+                                    <p class="event-location"><i class="fas fa-map-marker-alt mr-2 text-primary-teal"></i>Am Weißenhof 1, Mitte</p> 
+
+                                    <p class="text-gray-600 text-sm">One of the largest art academies in Germany, offering a wide range of artistic studies.</p> 
+
+                                    <button class="gradient-button text-white font-bold py-2 px-4 rounded-full mt-4 w-full" onclick="openSchoolInfoModal(this)">View Details</button> 
+
+                                </div> 
+
+                            </div> 
+
+                             <div class="event-card" data-category="music" data-location="Stuttgart-Mitte" data-lat="48.7716" data-lon="9.1830" data-type="place" data-review="Great teachers and a wide variety of instruments to learn. My daughter loves it here." data-rating="4.8"> 
+
+                                <img src="https://placehold.co/600x400/e68a00/FFFFFF?text=Music" alt="Music School"> 
+
+                                <div class="event-card-content"> 
+
+                                    <h4>Musikschule Musikbox</h4> 
+
+                                    <p class="event-location"><i class="fas fa-map-marker-alt mr-2 text-primary-teal"></i>Olgastraße 41, Mitte</p> 
+
+                                    <p class="text-gray-600 text-sm">Offering private and group lessons for piano, guitar, drums, and vocals.</p> 
+
+                                    <button class="gradient-button text-white font-bold py-2 px-4 rounded-full mt-4 w-full" onclick="openSchoolInfoModal(this)">View Details</button> 
+
+                                </div> 
+
+                            </div> 
+
+                            <div class="event-card" data-category="cooking" data-location="Stuttgart-Mitte" data-lat="48.7818" data-lon="9.1755" data-type="place" data-review="An unforgettable experience! Learned so much about professional cooking techniques." data-rating="4.9"> 
+
+                                <img src="https://placehold.co/600x400/20c997/FFFFFF?text=Cooking" alt="Cooking School"> 
+
+                                <div class="event-card-content"> 
+
+                                    <h4>Kochschule Stuttgart</h4> 
+
+                                    <p class="event-location"><i class="fas fa-map-marker-alt mr-2 text-primary-teal"></i>Friedrichstraße 15, Mitte</p> 
+
+                                    <p class="text-gray-600 text-sm">Professional cooking classes focusing on regional and international cuisine.</p> 
+
+                                    <button class="gradient-button text-white font-bold py-2 px-4 rounded-full mt-4 w-full" onclick="openSchoolInfoModal(this)">View Details</button> 
+
+                                </div> 
+
+                            </div> 
+
+                             <div class="event-card" data-category="language" data-location="Stuttgart-Mitte" data-lat="48.7761" data-lon="9.1753" data-type="place" data-review="Effective teaching methods and small class sizes. I improved my German significantly." data-rating="4.7"> 
+
+                                <img src="https://placehold.co/600x400/17a2b8/FFFFFF?text=Language" alt="Language School"> 
+
+                                <div class="event-card-content"> 
+
+                                    <h4>Berlitz Sprachschule</h4> 
+
+                                    <p class="event-location"><i class="fas fa-map-marker-alt mr-2 text-primary-teal"></i>Kronprinzstraße 6, Mitte</p> 
+
+                                    <p class="text-gray-600 text-sm">A global leader in language training, offering courses in German, English, and more.</p> 
+
+                                    <button class="gradient-button text-white font-bold py-2 px-4 rounded-full mt-4 w-full" onclick="openSchoolInfoModal(this)">View Details</button> 
+
+                                </div> 
+
+                            </div> 
+
+                        </div> 
+
+                    </div> 
+
+                </div> 
+
+            </section> 
+
+ 
+
+            <!-- Testimonial & CTA Sections --> 
+
+            <section class="py-12 bg-white rounded-xl shadow-lg p-8 mb-12"> 
+
+                <h3 class="text-4xl font-bold text-center text-gray-900 mb-10" data-translate="whatPeopleSay">What People Say</h3> 
+
+                <div class="testimonial-carousel-container max-w-2xl mx-auto"> 
+
+                    <div class="testimonial-slide active"><p class="testimonial-quote">"This platform is a game-changer! I found a free trial for a painting class and absolutely loved it. Highly recommend!"</p><p class="testimonial-author">- Sarah L., Stuttgart-West</p></div> 
+
+                    <div class="testimonial-slide"><p class="testimonial-quote">"I always wanted to try salsa dancing. Thanks to this platform, I found a fantastic studio in Vaihingen and now I'm hooked!"</p><p class="testimonial-author">- Max P., Vaihingen</p></div> 
+
+                    <div class="testimonial-slide"><p class="testimonial-quote">"As a busy professional, I never had time for hobbies. Find Your Hobby made it simple to fit a painting class into my schedule. What a great initiative!"</p><p class="testimonial-author">- Lena K., Stuttgart</p></div> 
+
+                    <div class="carousel-dots"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div> 
+
+                </div> 
+
+            </section> 
+
+            <section class="cta-section mb-12"> 
+
+                <h3 data-translate="joinOurCommunity">Join Our Community Today!</h3> 
+
+                <p data-translate="joinOurCommunityText">Whether you're an individual looking to connect, or an instructor ready to share your passion, Find Your Hobby is the place to be.</p> 
+
+                <div class="cta-buttons flex flex-col md:flex-row justify-center gap-4"> 
+
+                    <a href="#community" onclick="showTab('community')" class="gradient-button text-white font-bold py-3 px-6 rounded-full shadow-md hover:shadow-lg transition-all duration-300 ease-in-out" data-translate="joinCommunityCta">Join the Community</a> 
+
+                    <a href="#offer-a-class" onclick="showTab('offer-a-class')" class="gradient-button text-white font-bold py-3 px-6 rounded-full shadow-md hover:shadow-lg transition-all duration-300 ease-in-out" data-translate="offerAClassCta">Offer a Class</a> 
+
+                </div> 
+
+            </section> 
+
+        </section> 
+
+ 
+
+        <!-- Events Tab Content --> 
+
+        <section id="events" class="tab-content hidden"> 
+
+            <h2 class="text-4xl font-bold text-center text-gray-900 mb-10" data-translate="events">Upcoming Events</h2> 
+
+            <div class="flex justify-end mb-6"> 
+
+                <button onclick="openModal('addEventModal')" class="gradient-button text-white font-bold py-3 px-6 rounded-full shadow-md hover:shadow-lg transition-all duration-300 ease-in-out" data-translate="addEventButton"><i class="fas fa-plus-circle mr-2"></i> Add New Event</button> 
+
+            </div> 
+
+            <div class="browse-content flex-col md:flex-row mb-8"> 
+
+                <div class="filters-panel bg-white p-6 rounded-xl shadow-lg w-full md:w-300px"> 
+
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6" data-translate="filters">Filters</h3> 
+
+                    <div class="mb-6"> 
+
+                        <label for="event-category-select" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="category">Category</label> 
+
+                        <!-- === INICIO DE CAMBIOS: ACTUALIZAR LLAMADA A FUNCIÓN === --> 
+
+                        <select id="event-category-select" class="w-full p-3 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-primary-teal" onchange="updateEventsListings()"> 
+
+                        <!-- === FIN DE CAMBIOS === --> 
+
+                            <option value="" data-translate="allCategories">All Categories</option> 
+
+                            <option value="dance" data-translate="dance">Dance</option> 
+
+                            <option value="art" data-translate="art">Art & Crafts</option> 
+
+                            <option value="wellness" data-translate="wellness">Wellness</option> 
+
+                            <option value="music" data-translate="music">Music</option> 
+
+                            <option value="cooking" data-translate="cooking">Cooking</option> 
+
+                        </select> 
+
+                    </div> 
+
+                    <div class="mb-6"> 
+
+                        <label for="event-location-input" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="location">Location</label> 
+
+                        <!-- === INICIO DE CAMBIOS: ACTUALIZAR LLAMADA A FUNCIÓN === --> 
+
+                        <input type="text" id="event-location-input" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="Stuttgart" onkeyup="updateEventsListings()"> 
+
+                        <!-- === FIN DE CAMBIOS === --> 
+
+                    </div> 
+
+                    <div class="mb-6"> 
+
+                        <label for="event-date-select" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="date">Date</label> 
+
+                        <!-- === INICIO DE CAMBIOS: ACTUALIZAR LLAMADA A FUNCIÓN === --> 
+
+                        <input type="date" id="event-date-select" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" onchange="updateEventsListings()"> 
+
+                        <!-- === FIN DE CAMBIOS === --> 
+
+                    </div> 
+
+                    <button class="gradient-button text-white font-bold py-3 px-6 rounded-full w-full shadow-md hover:shadow-lg transition-all duration-300 ease-in-out" data-translate="applyFilters">Apply Filters</button> 
+
+                </div> 
+
+                <div class="map-and-listings flex-grow"> 
+
+                    <div id="hobby-map-events" class="mb-6"></div> 
+
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6" data-translate="availableEvents">Available Events Near You</h3> 
+
+                    <div id="events-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"> 
+
+                        <div class="event-card" data-category="art" data-location="Local Community Center" data-date="2025-08-10" data-lat="48.7823" data-lon="9.1770"> 
+
+                            <img src="https://images.pexels.com/photos/159644/art-supplies-brushes-rulers-scissors-159644.jpeg" alt="Craft Fair"> 
+
+                            <div class="event-card-content"> 
+
+                                <h4>Annual Summer Craft Fair</h4> 
+
+                                <p class="event-date"><i class="far fa-calendar-alt mr-2 text-primary-teal"></i>August 10, 2025 - 10:00 AM</p> 
+
+                                <p class="event-location"><i class="fas fa-map-marker-alt mr-2 text-primary-teal"></i>Local Community Center</p> 
+
+                                <p class="text-gray-600 text-sm">Join local artisans showcasing their unique crafts. Workshops available.</p> 
+
+                                <button class="gradient-button text-white font-bold py-2 px-4 rounded-full mt-4 w-full">Learn More</button> 
+
+                            </div> 
+
+                        </div> 
+
+                        <div class="event-card" data-category="music" data-location="Stuttgart-West" data-date="2025-09-01" data-lat="48.7730" data-lon="9.1560"> 
+
+                            <img src="https://images.pexels.com/photos/1105666/pexels-photo-1105666.jpeg" alt="Concert"> 
+
+                            <div class="event-card-content"> 
+
+                                <h4>Open Mic Night</h4> 
+
+                                <p class="event-date"><i class="far fa-calendar-alt mr-2 text-primary-teal"></i>September 1, 2025 - 8:00 PM</p> 
+
+                                <p class="event-location"><i class="fas fa-map-marker-alt mr-2 text-primary-teal"></i>Local Cafe, Stuttgart-West</p> 
+
+                                <p class="text-gray-600 text-sm">Share your talent or enjoy local artists. All genres welcome.</p> 
+
+                                <button class="gradient-button text-white font-bold py-2 px-4 rounded-full mt-4 w-full">Learn More</button> 
+
+                            </div> 
+
+                        </div> 
+
+                    </div> 
+
+                </div> 
+
+            </div> 
+
+        </section> 
+
+ 
+
+        <!-- Resto del contenido (sin cambios) --> 
+
+        <section id="community" class="tab-content hidden"> 
+
+            <h2 class="text-4xl font-bold text-center text-gray-900 mb-10" data-translate="communityForum">Community Forum</h2><div class="flex justify-end mb-6"><button onclick="openModal('addPostModal')" class="gradient-button text-white font-bold py-3 px-6 rounded-full shadow-md hover:shadow-lg transition-all duration-300 ease-in-out" data-translate="createPostButton"><i class="fas fa-plus-circle mr-2"></i> Create New Post</button></div><div class="browse-content flex-col md:flex-row mb-8"><div class="filters-panel bg-white p-6 rounded-xl shadow-lg w-full md:w-300px"><h3 class="text-2xl font-bold text-gray-800 mb-6" data-translate="filters">Filters</h3><div class="mb-6"><label for="post-category-select" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="category">Category</label><select id="post-category-select" class="w-full p-3 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-primary-teal" onchange="filterPosts()"><option value="" data-translate="allCategories">All Categories</option><option value="dance">Dance</option><option value="art">Art & Crafts</option><option value="wellness">Wellness</option><option value="music">Music</option><option value="general">General</option></select></div><button class="gradient-button text-white font-bold py-3 px-6 rounded-full w-full shadow-md hover:shadow-lg transition-all duration-300 ease-in-out" data-translate="applyFilters">Apply Filters</button></div><div id="community-posts-container" class="flex-grow"><div class="community-post" data-category="art"><div class="community-post-header"><div class="community-post-avatar">AL</div><div><p class="community-post-username">Anna L.</p><p class="community-post-hobby">Painter</p></div></div><p class="text-gray-700 mb-4">Looking for fellow artists in Stuttgart-Ost for a collaborative street art project! Let's create something amazing.</p><img src="https://images.pexels.com/photos/2119706/pexels-photo-2119706.jpeg" alt="Street art" class="community-post-image"><div class="community-post-actions"><button><i class="far fa-heart"></i> Like</button><button><i class="far fa-comment"></i> Comment</button><button><i class="fas fa-share"></i> Share</button></div></div><div class="community-post" data-category="music"><div class="community-post-header"><div class="community-post-avatar">SK</div><div><p class="community-post-username">Sophie K.</p><p class="community-post-hobby">Guitarist</p></div></div><img src="https://images.pexels.com/photos/1407322/pexels-photo-1407322.jpeg" alt="Guitar practice" class="community-post-image"><p class="text-gray-700 mb-4">Just finished a great practice session! Loving my new acoustic guitar. Any recommendations for open mic nights in Stuttgart?</p><div class="community-post-actions"><button><i class="far fa-heart"></i> Like</button><button><i class="far fa-comment"></i> Comment</button><button><i class="fas fa-share"></i> Share</button></div></div></div></div> 
+
+        </section> 
+
+        <section id="how-it-works" class="tab-content hidden"> 
+
+            <h2 class="text-4xl font-bold text-center text-gray-900 mb-10" data-translate="howItWorksTitle">How it works?</h2><div class="space-y-8 max-w-3xl mx-auto"><div class="how-it-works-step"><div class="how-it-works-number"><i class="fas fa-search"></i></div><div class="how-it-works-content"><h4 data-translate="howItWorks01Title">Choose Your Adventure</h4><p data-translate="howItWorks01Desc">Explore local activities like <strong>Yoga</strong>, <strong>Painting</strong>, <strong>Dancing</strong>, or even <strong>Cooking Classes</strong>. Use our filters to quickly find what's near you!</p></div></div><div class="how-it-works-step"><div class="how-it-works-number"><i class="fas fa-ticket-alt"></i></div><div class="how-it-works-content"><h4 data-translate="howItWorks02Title">Secure Your Free Spot</h4><p data-translate="howItWorks02Desc">Once you find a class you love, simply click to book your free trial. It's quick, easy, and completely free – no strings attached!</p></div></div><div class="how-it-works-step"><div class="how-it-works-number"><i class="fas fa-glass-cheers"></i></div><div class="how-it-works-content"><h4 data-translate="howItWorks03Title">Go & Have Fun!</h4><p data-translate="howItWorks03Desc">Head to your class and <strong>jump right in!</strong> This is your chance to really experience the activity, meet the folks there, and see if it feels right. No pressure, just enjoy the ride.</p></div></div><div class="py-12 bg-white rounded-xl shadow-lg p-8"><h3 class="text-4xl font-bold text-center text-gray-900 mb-10" id="faq-title" data-translate="faq">FAQ</h3><div class="space-y-6 max-w-3xl mx-auto"><div class="faq-item"><div class="faq-question-header"><h4 class="text-xl font-semibold text-gray-800" data-translate="isTrialFree">Is the trial class really free?</h4><i class="fas fa-plus toggle-icon"></i></div><div class="faq-answer-content"><p class="text-gray-600" data-translate="isTrialFreeDesc">Yes, absolutely! Our platform connects you with local providers who offer genuine <span class='font-bold text-primary-teal'>free trial classes</span>. There are no hidden fees or obligations for the trial class itself.</p></div></div><div class="faq-item"><div class="faq-question-header"><h4 class="text-xl font-semibold text-gray-800" data-translate="howToFindClasses">How do I find free trial classes?</h4><i class="fas fa-plus toggle-icon"></i></div><div class="faq-answer-content"><p class="text-gray-600" data-translate="howToFindClassesDesc">Simply navigate to the "<span class='font-bold text-primary-teal'>Home</span>" tab and scroll down to browse our intuitive filters to narrow down options by <span class='font-bold text-primary-teal'>location</span>, <span class='font-bold text-primary-teal'>category</span>, or <span class='font-bold text-primary-teal'>date</span>. Click on a class card to view details. On the class detail page, you'll find available trial slots and a simple <span class='font-bold text-primary-teal'>booking form</span> to secure your spot.</p></div></div><div class="faq-item"><div class="faq-question-header"><h4 class="text-xl font-semibold text-gray-800" data-translate="howToBook">How do I book a class?</h4><i class="fas fa-plus toggle-icon"></i></div><div class="faq-answer-content"><p class="text-gray-600" data-translate="howToBookDesc">Once you find a class you like on the "<span class='font-bold text-primary-teal'>Home</span>" tab, click on its card to view details. On the class detail page, you'll find available trial slots and a simple <span class='font-bold text-primary-teal'>booking form</span> to secure your spot.</p></div></div><div class="faq-item"><div class="faq-question-header"><h4 class="text-xl font-semibold text-gray-800" data-translate="offerAClassQ">What if I want to offer a class?</h4><i class="fas fa-plus toggle-icon"></i></div><div class="faq-answer-content"><p class="text-gray-600" data-translate="offerAClassQDesc">If you are an instructor or a studio looking to offer classes, please visit our "<a href='#offer-a-class' class='text-primary-teal font-bold' onclick='showTab("offer-a-class")'>Offer a Class</a>" section for more information and to sign up. We'd love to have you!</p></div></div></div></div></div><section class="py-12"><h3 class="text-4xl font-bold text-center text-gray-900 mb-10" data-translate="exploreHobbies">Explore Hobbies by Category</h3><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"><div class="bg-white rounded-xl shadow-lg p-6 flex flex-col items-center"><div class="hobby-image-container mb-4" id="dance-carousel"><img src="https://images.pexels.com/photos/2188012/pexels-photo-2188012.jpeg" alt="Salsa Class" class="hobby-image active" data-hobby="Salsa"><img src="https://images.pexels.com/photos/358010/pexels-photo-358010.jpeg" alt="Ballet Class" class="hobby-image" data-hobby="Ballet"><img src="https://images.pexels.com/photos/2820896/pexels-photo-2820896.jpeg" alt="Hip Hop Class" class="hobby-image" data-hobby="Hip Hop"></div><p class="text-xl font-semibold text-gray-800 mb-2" data-translate="dance">Dance</p><p class="text-gray-600 text-center text-sm">Find your rhythm and express yourself. From classical to contemporary.</p></div><div class="bg-white rounded-xl shadow-lg p-6 flex flex-col items-center"><div class="hobby-image-container mb-4" id="art-carousel"><img src="https://images.pexels.com/photos/542555/pexels-photo-542555.jpeg" alt="Painting Class" class="hobby-image active" data-hobby="Painting"><img src="https://images.pexels.com/photos/6693556/pexels-photo-6693556.jpeg" alt="Sculpture Class" class="hobby-image" data-hobby="Sculpture"><img src="https://images.pexels.com/photos/6925326/pexels-photo-6925326.jpeg" alt="Drawing Class" class="hobby-image" data-hobby="Drawing"></div><p class="text-xl font-semibold text-gray-800 mb-2" data-translate="art">Art & Crafts</p><p class="text-gray-600 text-center text-sm">Unleash your inner artist. Painting, pottery, drawing, and more.</p></div><div class="bg-white rounded-xl shadow-lg p-6 flex flex-col items-center"><div class="hobby-image-container mb-4" id="wellness-carousel"><img src="https://images.pexels.com/photos/1051838/pexels-photo-1051838.jpeg" alt="Yoga Class" class="hobby-image active" data-hobby="Yoga"><img src="https://images.pexels.com/photos/1051449/pexels-photo-1051449.jpeg" alt="Meditation Class" class="hobby-image" data-hobby="Meditation"><img src="https://images.pexels.com/photos/9288101/pexels-photo-9288101.jpeg" alt="Pilates Class" class="hobby-image" data-hobby="Pilates"></div><p class="text-xl font-semibold text-gray-800 mb-2" data-translate="wellness">Wellness</p><p class="text-gray-600 text-center text-sm">Nourish your mind, body, and soul. Explore yoga, meditation, and more.</p></div></div></section> 
+
+        </section> 
+
+        <section id="offer-a-class" class="tab-content hidden"> 
+
+            <h2 class="text-4xl font-bold text-center text-gray-900 mb-10" data-translate="offerClassTitle">Offer Your Classes</h2><div class="max-w-xl mx-auto bg-white p-8 rounded-xl shadow-lg"><p class="text-gray-700 mb-6 text-center" data-translate="offerClassIntro">Are you an instructor or a studio looking to reach new students? Partner with Find Your Hobby to offer free trial classes and grow your community.</p><form onsubmit="return submitOfferClassForm()"><div class="mb-4"><label for="provider-name" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="providerName">Your Name / Studio Name</label><input type="text" id="provider-name" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="e.g., Yoga Flow Studio" required></div><div class="mb-4"><label for="provider-email" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="providerEmail">Email</label><input type="email" id="provider-email" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="your@email.com" required></div><div class="mb-4"><label for="provider-phone" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="providerPhone">Phone Number (Optional)</label><input type="tel" id="provider-phone" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="+49 123 456789"></div><div class="mb-4"><label for="class-type" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="classType">Type of Class You Offer</label><input type="text" id="class-type" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="e.g., Aerial Yoga, Pottery, Coding" required></div><div class="mb-6"><label for="provider-message" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="yourMessage">Your Message / About Your Offering</label><textarea id="provider-message" rows="5" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="Tell us more about your classes and what makes them unique."></textarea></div><button type="submit" class="gradient-button text-white font-bold py-3 px-6 rounded-full w-full shadow-md hover:shadow-lg transition-all duration-300 ease-in-out" data-translate="submitApplication">Submit Application</button></form></div> 
+
+        </section> 
+
+        <section id="profile" class="tab-content hidden"> 
+
+            <h2 class="text-4xl font-bold text-center text-gray-900 mb-10" data-translate="profileTitle">Your Profile</h2><div class="max-w-2xl mx-auto bg-white p-8 rounded-xl shadow-lg"><div class="mb-6"><h3 class="text-2xl font-semibold text-gray-800 mb-4" data-translate="personalInfo">Personal Information</h3><p class="text-gray-700"><strong>Name:</strong> John Doe</p><p class="text-gray-700"><strong>Email:</strong> john.doe@example.com</p><button class="text-primary-teal hover:text-dark-teal font-semibold mt-4" data-translate="editProfile">Edit Profile</button></div><div class="mb-6"><h3 class="text-2xl font-semibold text-gray-800 mb-4" data-translate="myBookings">My Bookings</h3><ul class="list-disc list-inside text-gray-700"><li>Yoga for Beginners - July 20, 2025 - 10:00 AM</li><li>Intro to Salsa Dancing - July 22, 2025 - 7:00 PM</li></ul></div><div class="mb-6"><h3 class="text-2xl font-semibold text-gray-800 mb-4" data-translate="myInterests">My Interests</h3><p class="text-gray-700">Yoga, Dancing, Painting</p><button class="text-primary-teal hover:text-dark-teal font-semibold mt-4" data-translate="manageInterests">Manage Interests</button></div><button class="gradient-button text-white font-bold py-3 px-6 rounded-full w-full shadow-md hover:shadow-lg transition-all duration-300 ease-in-out" data-translate="logout">Logout</button></div> 
+
+        </section> 
+
+        <section id="contact-us" class="tab-content hidden"> 
+
+            <h2 class="text-4xl font-bold text-center text-gray-900 mb-10" data-translate="contactUsTitle">Contact Us</h2><div class="max-w-xl mx-auto bg-white p-8 rounded-xl shadow-lg"><p class="text-gray-700 mb-6 text-center" data-translate="contactUsText">Have questions or feedback? We'd love to hear from you!</p><div class="text-center mb-6"><p class="text-gray-800 font-semibold" data-translate="email">Email:</p><a href="mailto:info@findyourhobby.com" class="text-primary-teal hover:underline">info@findyourhobby.com</a></div><div class="text-center mb-6"><p class="text-gray-800 font-semibold" data-translate="phone">Phone:</p><a href="tel:+491234567890" class="text-primary-teal hover:underline">+49 123 4567890</a></div><div class="text-center mb-6"><p class="text-gray-800 font-semibold" data-translate="address">Address:</p><p class="text-gray-700">Hauptstraße 123, 70173 Stuttgart, Germany</p></div><h3 class="text-2xl font-bold text-gray-800 mb-4 text-center" data-translate="contactFormPrompt">Or send us a message:</h3><form><div class="mb-4"><input type="text" placeholder="Your Name" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal"></div><div class="mb-4"><input type="email" placeholder="Your Email" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal"></div><div class="mb-6"><textarea rows="5" placeholder="Your Message" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal"></textarea></div><button type="submit" class="gradient-button text-white font-bold py-3 px-6 rounded-full w-full">Send Message</button></form></div> 
+
+        </section> 
+
+        <section id="privacy-policy" class="tab-content hidden"> 
+
+            <h2 class="text-4xl font-bold text-center text-gray-900 mb-10" data-translate="privacyPolicyTitle">Privacy Policy</h2><div class="max-w-3xl mx-auto bg-white p-8 rounded-xl shadow-lg text-gray-700 leading-relaxed"><p class="mb-4" data-translate="privacyPolicyIntro">Your privacy is important to us. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website.</p><h3 class="text-2xl font-semibold text-gray-800 mb-3" data-translate="infoCollection">Information We Collect</h3><p class="mb-4" data-translate="infoCollectionText">We collect personal information that you voluntarily provide to us when you register on the website, express an interest in obtaining information about us or our products and services, when you participate in activities on the website, or otherwise when you contact us.</p><h3 class="text-2xl font-semibold text-gray-800 mb-3" data-translate="howWeUseData">How We Use Your Data</h3><p class="mb-4" data-translate="howWeUseDataText">We use the collected data to provide and improve our services, personalize your experience, send you relevant updates, and communicate with you. We do not sell your personal data to third parties.</p><h3 class="text-2xl font-semibold text-gray-800 mb-3" data-translate="dataSecurity">Data Security</h3><p class="mb-4" data-translate="dataSecurityText">We implement a variety of security measures to maintain the safety of your personal information when you place an order or enter, submit, or access your personal information.</p><p data-translate="privacyPolicyContact">If you have any questions about this Privacy Policy, please contact us.</p></div> 
+
+        </section> 
+
+        <section id="terms-of-service" class="tab-content hidden"> 
+
+            <h2 class="text-4xl font-bold text-center text-gray-900 mb-10" data-translate="termsOfServiceTitle">Terms of Service</h2><div class="max-w-3xl mx-auto bg-white p-8 rounded-xl shadow-lg text-gray-700 leading-relaxed"><p class="mb-4" data-translate="termsOfServiceIntro">Welcome to Find Your Hobby! By using our website, you agree to comply with and be bound by the following terms and conditions.</p><h3 class="text-2xl font-semibold text-gray-800 mb-3" data-translate="acceptanceOfTerms">Acceptance of Terms</h3><p class="mb-4" data-translate="acceptanceOfTermsText">By accessing or using our service, you agree to be bound by these Terms. If you disagree with any part of the terms, then you may not access the service.</p><h3 class="text-2xl font-semibold text-gray-800 mb-3" data-translate="userConduct">User Conduct</h3><p class="mb-4" data-translate="userConductText">You agree to use the service only for lawful purposes and in a way that does not infringe the rights of, restrict or inhibit anyone else's use and enjoyment of the service.</p><h3 class="text-2xl font-semibold text-gray-800 mb-3" data-translate="disclaimerOfWarranties">Disclaimer of Warranties</h3><p class="mb-4" data-translate="disclaimerOfWarrantiesText">The service is provided "AS IS" and "AS AVAILABLE". We make no warranties, expressed or implied, and hereby disclaim all other warranties.</p><p data-translate="termsOfServiceContact">For any questions about these Terms, please contact us.</p></div> 
+
+        </section> 
+
+    </main> 
+
+ 
+
+    <!-- Modals --> 
+
+    <div id="classDetailModal" class="modal"> <div class="modal-content"><span class="close-button" onclick="closeModal('classDetailModal')">&times;</span><h3 class="text-3xl font-bold text-gray-800 mb-4" data-translate="classDetailsTitle">Class Details & Booking</h3><img id="modal-class-image" src="https://placehold.co/600x300/cccccc/333333?text=Class+Image" alt="Class Image" class="w-full h-48 object-cover rounded-lg mb-4"><h4 id="modal-class-title" class="text-2xl font-bold text-gray-800 mb-2">Intro to Salsa Dancing</h4><p class="text-gray-600 mb-4" id="modal-class-description">Learn the fundamental steps of Salsa. No partner needed! Fun guaranteed.</p><p class="text-gray-700 mb-2"><i class="far fa-calendar-alt mr-2 text-primary-teal"></i> <span id="modal-class-date">July 22, 2025 - 7:00 PM</span></p><p class="text-gray-700 mb-4"><i class="fas fa-map-marker-alt mr-2 text-primary-teal"></i> <span id="modal-class-location">Rhythm Dance School, Vaihingen</span></p><h5 class="text-xl font-semibold text-gray-800 mb-3" data-translate="bookYourTrial">Book Your Free Trial</h5><form onsubmit="return handleBooking()"><div class="mb-4"><label for="booking-name" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="yourName">Your Name</label><input type="text" id="booking-name" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="John Doe" required></div><div class="mb-4"><label for="booking-email" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="email">Email</label><input type="email" id="booking-email" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="john.doe@example.com" required></div><button type="submit" class="gradient-button text-white font-bold py-3 px-6 rounded-full w-full shadow-md hover:shadow-lg transition-all duration-300 ease-in-out" data-translate="confirmBooking">Confirm Booking</button></form></div></div> 
+
+     
+
+    <div id="schoolInfoModal" class="modal"> 
+
+        <div class="modal-content"> 
+
+            <span class="close-button" onclick="closeModal('schoolInfoModal')">&times;</span> 
+
+            <img id="modal-school-image" src="https://placehold.co/600x300/cccccc/333333?text=School+Image" alt="School Image" class="w-full h-48 object-cover rounded-lg mb-4"> 
+
+            <h4 id="modal-school-title" class="text-2xl font-bold text-gray-800 mb-2">School Name</h4> 
+
+            <p class="text-gray-700 mb-2"><i class="fas fa-map-marker-alt mr-2 text-primary-teal"></i> <span id="modal-school-location">School Address</span></p> 
+
+            <div class="flex items-center mb-4"> 
+
+                <div id="modal-school-rating-stars" class="text-yellow-400"></div> 
+
+                <span id="modal-school-rating-text" class="ml-2 text-gray-600 font-semibold"></span> 
+
+            </div> 
+
+            <p class="text-gray-600 mb-4 italic bg-gray-50 p-3 rounded-lg">"<span id="modal-school-review"></span>"</p> 
+
+            <p class="text-gray-800 mb-4" id="modal-school-description">School description goes here.</p> 
+
+            <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-md"> 
+
+                <p class="font-semibold text-blue-800" data-translate="trialClassSoonTitle">Free Trial Classes Coming Soon!</p> 
+
+                <p class="text-blue-700" data-translate="trialClassSoonDesc">This school does not currently offer free trials through our platform, but we are working on it. Check back soon!</p> 
+
+            </div> 
+
+        </div> 
+
+    </div> 
+
+ 
+
+    <div id="addEventModal" class="modal"><div class="modal-content"><span class="close-button" onclick="closeModal('addEventModal')">&times;</span><h3 class="text-3xl font-bold text-gray-800 mb-4" data-translate="addEventModalTitle">Add New Event</h3><form onsubmit="return addNewEvent()"><div class="mb-4"><label for="event-title" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="eventTitle">Event Title</label><input type="text" id="event-title" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="e.g., Summer Music Festival" required></div><div class="mb-4"><label for="event-description" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="eventDescription">Description</label><textarea id="event-description" rows="3" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="Brief description of the event." required></textarea></div><div class="mb-4"><label for="event-date-time" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="eventDate">Date & Time</label><input type="datetime-local" id="event-date-time" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" required></div><div class="mb-4"><label for="event-location" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="eventLocation">Location</label><input type="text" id="event-location" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="e.g., Black Forest, Stuttgart" required></div><div class="mb-4"><label for="event-category" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="category">Category</label><select id="event-category" class="w-full p-3 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-primary-teal" required><option value="">Select Category</option><option value="dance">Dance</option><option value="art">Art & Crafts</option><option value="wellness">Wellness</option><option value="music">Music</option><option value="cooking">Cooking</option><option value="general">General</option></select></div><div class="mb-6"><label for="event-image-url" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="eventImageUrl">Image URL (Optional)</label><input type="url" id="event-image-url" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="https://example.com/event-image.jpg"></div><button type="submit" class="gradient-button text-white font-bold py-3 px-6 rounded-full w-full shadow-md hover:shadow-lg transition-all duration-300 ease-in-out" data-translate="addEventButtonSubmit">Add Event</button></form></div></div> 
+
+    <div id="addPostModal" class="modal"><div class="modal-content"><span class="close-button" onclick="closeModal('addPostModal')">&times;</span><h3 class="text-3xl font-bold text-gray-800 mb-4" data-translate="createPostModalTitle">Create New Community Post</h3><form onsubmit="return addNewPost()"><div class="mb-4"><label for="post-username" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="postUsername">Your Name</label><input type="text" id="post-username" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="John Doe" required></div><div class="mb-4"><label for="post-hobby" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="postHobby">Your Hobby/Interest</label><input type="text" id="post-hobby" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="e.g., Photography, Hiking" required></div><div class="mb-4"><label for="post-category" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="category">Category</label><select id="post-category" class="w-full p-3 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-primary-teal" required><option value="">Select Category</option><option value="dance">Dance</option><option value="art">Art & Crafts</option><option value="wellness">Wellness</option><option value="music">Music</option><option value="general">General</option></select></div><div class="mb-4"><label for="post-content" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="postContent">Your Post</label><textarea id="post-content" rows="5" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="Share your thoughts, ask a question, or find a partner!" required></textarea></div><div class="mb-6"><label for="post-image-url" class="block text-gray-700 text-sm font-semibold mb-2" data-translate="postImageUrl">Image URL (Optional)</label><input type="url" id="post-image-url" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-teal" placeholder="https://example.com/your-image.jpg"></div><button type="submit" class="gradient-button text-white font-bold py-3 px-6 rounded-full w-full shadow-md hover:shadow-lg transition-all duration-300 ease-in-out" data-translate="createPostButtonSubmit">Create Post</button></form></div></div> 
+
+ 
+
+    <footer class="bg-text-dark text-white py-12 px-4"> 
+
+        <div class="footer-content"><div class="footer-section"><h4><span data-translate="quickLinks">Quick Links</span></h4><ul><li><a href="#home" onclick="showTab('home')"><span data-translate="home">Home</span></a></li><li><a href="#events" onclick="showTab('events')"><span data-translate="events">Events</span></a></li><li><a href="#community" onclick="showTab('community')"><span data-translate="community">Community</span></a></li><li><a href="#how-it-works" onclick="showTab('how-it-works')"><span data-translate="howItWorks">How it works?</span></a></li><li><a href="#offer-a-class" onclick="showTab('offer-a-class')"><span data-translate="offerAClass">Offer a Class</span></a></li><li><a href="#profile" onclick="showTab('profile')"><span data-translate="profile">Profile</span></a></li></ul></div><div class="footer-section"><h4><span data-translate="support">Support</span></h4><ul><li><a href="#how-it-works" onclick="showTab('how-it-works')"><span data-translate="faq">FAQ</span></a></li><li><a href="#contact-us" onclick="showTab('contact-us')"><span data-translate="contactUs">Contact Us</span></a></li><li><a href="#privacy-policy" onclick="showTab('privacy-policy')"><span data-translate="privacyPolicy">Privacy Policy</span></a></li><li><a href="#terms-of-service" onclick="showTab('terms-of-service')"><span data-translate="termsOfService">Terms of Service</span></a></li></ul></div><div class="footer-section"><h4><span data-translate="connectWithUs">Connect With Us</span></h4><p class="text-light-bg-end mb-4">Follow us on social media for updates and new classes!</p><div class="social-icons"><a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a><a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a><a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a><a href="#" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a></div></div></div><div class="footer-bottom"><p>&copy; 2025 Find Your Hobby. All rights reserved.</p></div> 
+
+    </footer> 
+
+ 
+
+    <!-- Leaflet JS --> 
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script> 
+
+    <!-- Leaflet MarkerCluster JS --> 
+
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script> 
+
+ 
+
+    <script> 
+
+        // Variables globales para los mapas 
+
+        let mapHome, markersHome, mapEvents, markersEvents; 
+
+ 
+
+        function getElement(id) { 
+
+            return document.querySelector(id); 
+
+        } 
+
+ 
+
+        // --- Translation Data --- 
+
+        const translations = { 
+
+            en: { pageTitle: "Find Your Hobby - Discover Your Passion", home: "Home", events: "Events", community: "Community", howItWorks: "How it works?", offerAClass: "Offer a Class", profile: "Profile", contactUs: "Contact Us", privacyPolicy: "Privacy Policy", termsOfService: "Terms of Service", heroHeadline: "Discover Your Next Passion.<br>Try Free Local Classes.", heroText: "Break out and explore your city through free trial classes, from <span class='font-bold'>Aerial Yoga</span> to <span class='font-bold'>Street Art</span>. Try new hobbies, meet cool people, and discover what truly excites you.", findFreeClass: "Find your FREE class", browseClassesTitle: "Browse Our Free Trial Classes", filters: "Filters", category: "Category", allCategories: "All Categories", location: "Location", date: "Date", applyFilters: "Apply Filters", mapPlaceholder: "Interactive Map Placeholder", availableClasses: "Available Classes Near You", whatPeopleSay: "What People Say", joinOurCommunity: "Join Our Community Today!", joinOurCommunityText: "Whether you're an individual looking to connect, or an instructor ready to share your passion, Find Your Hobby is the place to be.", joinCommunityCta: "Join the Community", offerAClassCta: "Offer a Class", faq: "FAQ", isTrialFree: "Is the trial class really free?", isTrialFreeDesc: "Yes, absolutely! Our platform connects you with local providers who offer genuine <span class='font-bold text-primary-teal'>free trial classes</span>. There are no hidden fees or obligations for the trial class itself.", howToFindClasses: "How do I find free trial classes?", howToFindClassesDesc: "Simply navigate to the \"<span class='font-bold text-primary-teal'>Home</span>\" tab and scroll down to browse our intuitive filters to narrow down options by <span class='font-bold text-primary-teal'>location</span>, <span class='font-bold text-primary-teal'>category</span>, or <span class='font-bold text-primary-teal'>date</span>. Click on a class card to view details. On the class detail page, you'll find available trial slots and a simple <span class='font-bold text-primary-teal'>booking form</span> to secure your spot.", howToBook: "How do I book a class?", howToBookDesc: "Once you find a class you like on the \"<span class='font-bold text-primary-teal'>Home</span>\" tab, click on its card to view details. On the class detail page, you'll find available trial slots and a simple <span class='font-bold text-primary-teal'>booking form</span> to secure your spot.", offerAClassQ: "What if I want to offer a class?", offerAClassQDesc: "If you are an instructor or a studio looking to offer classes, please visit our \"<a href='#offer-a-class' class='text-primary-teal font-bold' onclick='showTab(\"offer-a-class\")'>Offer a Class</a>\" section for more information and to sign up. We'd love to have you!", dance: "Dance", art: "Art & Crafts", wellness: "Wellness", music: "Music", cooking: "Cooking", language: "Language", exploreHobbies: "Explore Hobbies by Category", howItWorksTitle: "How it works?", howItWorks01Title: "Choose Your Adventure", howItWorks01Desc: "Explore local activities like <strong>Yoga</strong>, <strong>Painting</strong>, <strong>Dancing</strong>, or even <strong>Cooking Classes</strong>. Use our filters to quickly find what's near you!", howItWorks02Title: "Secure Your Free Spot", howItWorks02Desc: "Once you find a class you love, simply click to book your free trial. It's quick, easy, and completely free – no strings attached!", howItWorks03Title: "Go & Have Fun!", howItWorks03Desc: "Head to your class and <strong>jump right in!</strong> This is your chance to really experience the activity, meet the folks there, and see if it feels right. No pressure, just enjoy the ride.", addEventButton: "Add New Event", addEventModalTitle: "Add New Event", eventTitle: "Event Title", eventDescription: "Description", eventDate: "Date & Time", eventLocation: "Location", eventImageUrl: "Image URL (Optional)", addEventButtonSubmit: "Add Event", availableEvents: "Available Events Near You", communityForum: "Community Forum", createPostButton: "Create New Post", createPostModalTitle: "Create New Community Post", postUsername: "Your Name", postHobby: "Your Hobby/Interest", postContent: "Your Post", postImageUrl: "Image URL (Optional)", createPostButtonSubmit: "Create Post", offerClassTitle: "Offer Your Classes", offerClassIntro: "Are you an instructor or a studio looking to reach new students? Partner with Find Your Hobby to offer free trial classes and grow your community.", providerName: "Your Name / Studio Name", providerEmail: "Email", providerPhone: "Phone Number (Optional)", classType: "Type of Class You Offer", yourMessage: "Your Message / About Your Offering", submitApplication: "Submit Application", profileTitle: "Your Profile", personalInfo: "Personal Information", editProfile: "Edit Profile", myBookings: "My Bookings", myInterests: "My Interests", manageInterests: "Manage Interests", logout: "Logout", classDetailsTitle: "Class Details & Booking", bookYourTrial: "Book Your Free Trial", yourName: "Your Name", email: "Email", confirmBooking: "Confirm Booking", contactUsTitle: "Contact Us", contactUsText: "Have questions or feedback? We'd love to hear from you!", phone: "Phone:", address: "Address:", contactFormPrompt: "Or send us a message:", privacyPolicyTitle: "Privacy Policy", privacyPolicyIntro: "Your privacy is important to us. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website.", infoCollection: "Information We Collect", infoCollectionText: "We collect personal information that you voluntarily provide to us when you register on the website, express an interest in obtaining information about us or our products and services, when you participate in activities on the website, or otherwise when you contact us.", howWeUseData: "How We Use Your Data", howWeUseDataText: "We use the collected data to provide and improve our services, personalize your experience, send you relevant updates, and communicate with you. We do not sell your personal data to third parties.", dataSecurity: "Data Security", dataSecurityText: "We implement a variety of security measures to maintain the safety of your personal information when you place an order or enter, submit, or access your personal information.", privacyPolicyContact: "If you have any questions about this Privacy Policy, please contact us.", termsOfServiceTitle: "Terms of Service", termsOfServiceIntro: "Welcome to Find Your Hobby! By using our website, you agree to comply with and be bound by the following terms and conditions.", acceptanceOfTerms: "Acceptance of Terms", acceptanceOfTermsText: "By accessing or using our service, you agree to be bound by these Terms. If you disagree with any part of the terms, then you may not access the service.", userConduct: "User Conduct", userConductText: "You agree to use the service only for lawful purposes and in a way that does not infringe the rights of, restrict or inhibit anyone else's use and enjoyment of the service.", disclaimerOfWarranties: "Disclaimer of Warranties", disclaimerOfWarrantiesText: "The service is provided \"AS IS\" and \"AS AVAILABLE\". We make no warranties, expressed or implied, and hereby disclaim all other warranties.", termsOfServiceContact: "For any questions about these Terms, please contact us.", quickLinks: "Quick Links", support: "Support", connectWithUs: "Connect With Us", success: "Success!", error: "Error!", eventAddedSuccess: "New event added successfully!", postAddedSuccess: "New post added successfully!", applicationSubmittedSuccess: "Application submitted successfully!", bookingConfirmed: "Booking confirmed!", pleaseEnterNameEmail: "Please enter your name and email to book.", general: "General", trialClassSoonTitle: "Free Trial Classes Coming Soon!", trialClassSoonDesc: "This school does not currently offer free trials through our platform, but we are working on it. Check back soon!" }, 
+
+            de: { pageTitle: "Find Your Hobby - Entdecke Deine Leidenschaft", home: "Startseite", events: "Veranstaltungen", community: "Community", howItWorks: "Wie funktioniert es?", offerAClass: "Kurs anbieten", profile: "Profil", contactUs: "Kontakt", privacyPolicy: "Datenschutzrichtlinie", termsOfService: "Nutzungsbedingungen", heroHeadline: "Entdecke Deine nächste Leidenschaft.<br>Probiere kostenlose lokale Kurse aus.", heroText: "Brich aus und erkunde deine Stadt durch kostenlose Probekurse, von <span class='font-bold'>Aerial Yoga</span> bis <span class='font-bold'>Street Art</span>. Probiere neue Hobbys aus, triff coole Leute und entdecke, was dich wirklich begeistert.", findFreeClass: "Finde deinen KOSTENLOSEN Kurs", browseClassesTitle: "Durchsuche unsere kostenlosen Probekurse", filters: "Filter", category: "Kategorie", allCategories: "Alle Kategorien", location: "Ort", date: "Datum", applyFilters: "Filter anwenden", mapPlaceholder: "Interaktive Karte", availableClasses: "Verfügbare Kurse in Deiner Nähe", whatPeopleSay: "Was Leute sagen", joinOurCommunity: "Tritt unserer Community bei!", joinOurCommunityText: "Egal, ob du eine Person bist, die sich vernetzen möchte, oder ein Lehrer, der seine Leidenschaft teilen möchte, Find Your Hobby ist der richtige Ort dafür.", joinCommunityCta: "Der Community beitreten", offerAClassCta: "Kurs anbieten", faq: "FAQ", isTrialFree: "Ist der Probekurs wirklich kostenlos?", isTrialFreeDesc: "Ja, absolut! Unsere Plattform verbindet dich mit lokalen Anbietern, die echte <span class='font-bold text-primary-teal'>kostenlose Probekurse</span> anbieten. Es gibt keine versteckten Gebühren oder Verpflichtungen für den Probekurs selbst.", howToFindClasses: "Wie finde ich kostenlose Probekurse?", howToFindClassesDesc: "Navigiere einfach zum Reiter \"<span class='font-bold text-primary-teal'>Startseite</span>\" und scrolle nach unten, um unsere intuitiven Filter zu durchsuchen, um Optionen nach <span class='font-bold text-primary-teal'>Ort</span>, <span class='font-bold text-primary-teal'>Kategorie</span> oder <span class='font-bold text-primary-teal'>Datum</span> einzugrenzen. Klicke auf eine Kurskarte, um Details anzuzeigen. Auf der Kursdetailseite findest du verfügbare Probetermine und ein einfaches <span class='font-bold text-primary-teal'>Buchungsformular</span>, um deinen Platz zu sichern.", howToBook: "Wie buche ich einen Kurs?", howToBookDesc: "Sobald du einen Kurs gefunden hast, der dir auf dem Reiter \"<span class='font-bold text-primary-teal'>Startseite</span>\" gefällt, klicke auf seine Karte, um Details anzuzeigen. Auf der Kursdetailseite findest du verfügbare Probetermine und ein einfaches <span class='font-bold text-primary-teal'>Buchungsformular</span>, um deinen Platz zu sichern.", offerAClassQ: "Was, wenn ich einen Kurs anbieten möchte?", offerAClassQDesc: "Wenn Sie ein Lehrer oder ein Studio sind, das Kurse anbieten möchte, besuchen Sie bitte unseren Bereich \"<a href='#offer-a-class' class='text-primary-teal font-bold' onclick='showTab(\"offer-a-class\")'>Kurs anbieten</a>\" für weitere Informationen und zur Anmeldung. Wir würden uns freuen, Sie dabei zu haben!", dance: "Tanz", art: "Kunst & Handwerk", wellness: "Wellness", music: "Musik", cooking: "Kochen", language: "Sprache", exploreHobbies: "Hobbys nach Kategorie erkunden", howItWorksTitle: "Wie funktioniert es?", howItWorks01Title: "Wähle Dein Abenteuer", howItWorks01Desc: "Entdecke lokale Aktivitäten wie <strong>Yoga</strong>, <strong>Malen</strong>, <strong>Tanzen</strong> oder sogar <strong>Kochkurse</strong>. Nutze unsere Filter, um schnell zu finden, was in der Nähe ist!", howItWorks02Title: "Sichere Dir Deinen Kostenlosen Platz", howItWorks02Desc: "Sobald du einen Kurs gefunden hast, der dir gefällt, klicke einfach, um deine kostenlose Probestunde zu buchen. Es ist schnell, einfach und völlig kostenlos – ohne Verpflichtungen!", howItWorks03Title: "Geh & Hab Spaß!", howItWorks03Desc: "Geh zu deinem Kurs und <strong>mach einfach mit!</strong> Dies ist deine Chance, die Aktivität wirklich zu erleben, die Leute dort kennenzulernen und zu sehen, ob es sich richtig anfühlt. Kein Druck, genieße einfach die Fahrt.", addEventButton: "Neues Event hinzufügen", addEventModalTitle: "Neues Event hinzufügen", eventTitle: "Event-Titel", eventDescription: "Beschreibung", eventDate: "Datum & Uhrzeit", eventLocation: "Ort", eventImageUrl: "Bild-URL (Optional)", addEventButtonSubmit: "Event hinzufügen", availableEvents: "Verfügbare Events in Deiner Nähe", communityForum: "Community Forum", createPostButton: "Neuen Beitrag erstellen", createPostModalTitle: "Neuen Community-Beitrag erstellen", postUsername: "Dein Name", postHobby: "Dein Hobby/Interesse", postContent: "Dein Beitrag", postImageUrl: "Bild-URL (Optional)", createPostButtonSubmit: "Beitrag erstellen", offerClassTitle: "Biete Deine Kurse an", offerClassIntro: "Sind Sie ein Lehrer oder ein Studio, das neue Schüler erreichen möchte? Arbeiten Sie mit Find Your Hobby zusammen, um kostenlose Probekurse anzubieten und Ihre Community zu erweitern.", providerName: "Ihr Name / Studio-Name", providerEmail: "E-Mail", providerPhone: "Telefonnummer (Optional)", classType: "Art des Kurses, den Sie anbieten", yourMessage: "Ihre Nachricht / Über Ihr Angebot", submitApplication: "Anmeldung absenden", profileTitle: "Dein Profil", personalInfo: "Persönliche Informationen", editProfile: "Profil bearbeiten", myBookings: "Meine Buchungen", myInterests: "Meine Interessen", manageInterests: "Interessen verwalten", logout: "Abmelden", classDetailsTitle: "Kursdetails & Buchung", bookYourTrial: "Buche Deine Kostenlose Probestunde", yourName: "Dein Name", email: "E-Mail", confirmBooking: "Buchung bestätigen", contactUsTitle: "Kontakt", contactUsText: "Haben Sie Fragen oder Feedback? Wir würden uns freuen, von Ihnen zu hören!", phone: "Telefon:", address: "Adresse:", contactFormPrompt: "Oder senden Sie uns eine Nachricht:", privacyPolicyTitle: "Datenschutzrichtlinie", privacyPolicyIntro: "Ihre Privatsphäre ist uns wichtig. Diese Datenschutzrichtlinie erklärt, wie wir Ihre Informationen sammeln, verwenden, offenlegen und schützen, wenn Sie unsere Website besuchen.", infoCollection: "Informationen, die wir sammeln", infoCollectionText: "Wir sammeln persönliche Informationen, die Sie uns freiwillig zur Verfügung stellen, wenn Sie sich auf der Website registrieren, Interesse an Informationen über uns oder unsere Produkte und Dienstleistungen bekunden, an Aktivitäten auf der Website teilnehmen oder uns anderweitig kontaktieren.", howWeUseData: "Wie wir Ihre Daten verwenden", howWeUseDataText: "Wir verwenden die gesammelten Daten, um unsere Dienste bereitzustellen und zu verbessern, Ihre Erfahrung zu personalisieren, Ihnen relevante Updates zu senden und mit Ihnen zu kommunizieren. Wir verkaufen Ihre persönlichen Daten nicht an Dritte.", dataSecurity: "Datensicherheit", dataSecurityText: "Wir implementieren eine Vielzahl von Sicherheitsmaßnahmen, um die Sicherheit Ihrer persönlichen Daten zu gewährleisten, wenn Sie eine Bestellung aufgeben oder Ihre persönlichen Daten eingeben, übermitteln oder darauf zugreifen.", privacyPolicyContact: "Wenn Sie Fragen zu dieser Datenschutzrichtlinie haben, kontaktieren Sie uns bitte.", termsOfServiceTitle: "Nutzungsbedingungen", termsOfServiceIntro: "Willkommen bei Find Your Hobby! Durch die Nutzung unserer Website erklären Sie sich damit einverstanden, die folgenden Geschäftsbedingungen einzuhalten und an diese gebunden zu sein.", acceptanceOfTerms: "Annahme der Bedingungen", acceptanceOfTermsText: "Durch den Zugriff auf oder die Nutzung unseres Dienstes erklären Sie sich mit diesen Bedingungen einverstanden. Wenn Sie mit einem Teil der Bedingungen nicht einverstanden sind, dürfen Sie den Dienst nicht nutzen.", userConduct: "Benutzerverhalten", userConductText: "Sie stimmen zu, den Dienst nur für rechtmäßige Zwecke und in einer Weise zu nutzen, die die Rechte anderer nicht verletzt, deren Nutzung und Genuss des Dienstes nicht einschränkt oder behindert.", disclaimerOfWarranties: "Haftungsausschluss", disclaimerOfWarrantiesText: "Der Dienst wird \"WIE BESEHEN\" und \"WIE VERFÜGBAR\" bereitgestellt. Wir geben keine Garantien, weder ausdrücklich noch stillschweigend, und lehnen hiermit alle anderen Garantien ab.", termsOfServiceContact: "Bei Fragen zu diesen Bedingungen kontaktieren Sie uns bitte.", quickLinks: "Schnelllinks", support: "Support", connectWithUs: "Verbinde dich mit uns", success: "Erfolg!", error: "Fehler!", eventAddedSuccess: "Neues Event erfolgreich hinzugefügt!", postAddedSuccess: "Neuer Beitrag erfolgreich hinzugefügt!", applicationSubmittedSuccess: "Bewerbung erfolgreich eingereicht!", bookingConfirmed: "Buchung bestätigt!", pleaseEnterNameEmail: "Bitte geben Sie Ihren Namen und Ihre E-Mail-Adresse ein, um zu buchen.", general: "Allgemein", trialClassSoonTitle: "Kostenlose Probekurse bald verfügbar!", trialClassSoonDesc: "Diese Schule bietet derzeit keine kostenlosen Probestunden über unsere Plattform an, aber wir arbeiten daran. Schauen Sie bald wieder vorbei!" }, 
+
+            es: { pageTitle: "Encuentra Tu Hobby - Descubre Tu Pasión", home: "Inicio", events: "Eventos", community: "Comunidad", howItWorks: "¿Cómo funciona?", offerAClass: "Ofrecer una Clase", profile: "Perfil", contactUs: "Contáctanos", privacyPolicy: "Política de Privacidad", termsOfService: "Términos de Servicio", heroHeadline: "Descubre Tu Próxima Pasión.<br>Prueba Clases Locales Gratis.", heroText: "Sal y explora tu ciudad a través de clases de prueba gratuitas, desde <span class='font-bold'>Yoga Aéreo</span> hasta <span class='font-bold'>Arte Callejero</span>. Prueba nuevos pasatiempos, conoce gente genial y descubre lo que realmente te apasiona.", findFreeClass: "Encuentra tu clase GRATIS", browseClassesTitle: "Explora Nuestras Clases de Prueba Gratuitas", filters: "Filtros", category: "Categoría", allCategories: "Todas las Categorías", location: "Ubicación", date: "Fecha", applyFilters: "Aplicar Filtros", mapPlaceholder: "Mapa Interactivo", availableClasses: "Clases Disponibles Cerca de Ti", whatPeopleSay: "Lo que la gente dice", joinOurCommunity: "¡Únete a Nuestra Comunidad Hoy!", joinOurCommunityText: "Ya seas un individuo buscando conectar, o un instructor listo para compartir tu pasión, Encuentra Tu Hobby es el lugar para estar.", joinCommunityCta: "Únete a la Comunidad", offerAClassCta: "Ofrecer una Clase", faq: "Preguntas Frecuentes", isTrialFree: "¿Es la clase de prueba realmente gratis?", isTrialFreeDesc: "¡Sí, absolutamente! Nuestra plataforma te conecta con proveedores locales que ofrecen <span class='font-bold text-primary-teal'>clases de prueba gratuitas</span> genuinas. No hay tarifas ocultas ni obligaciones para la clase de prueba en sí.", howToFindClasses: "¿Cómo encuentro clases de prueba gratuitas?", howToFindClassesDesc: "Simplemente navega a la pestaña \"<span class='font-bold text-primary-teal'>Inicio</span>\" y desplázate hacia abajo para explorar nuestros filtros intuitivos y reducir las opciones por <span class='font-bold text-primary-teal'>ubicación</span>, <span class='font-bold text-primary-teal'>categoría</span> o <span class='font-bold text-primary-teal'>fecha</span>. Haz clic en una tarjeta de clase para ver los detalles. En la página de detalles de la clase, encontrarás los cupos de prueba disponibles y un sencillo <span class='font-bold text-primary-teal'>formulario de reserva</span> para asegurar tu lugar.", howToBook: "¿Cómo reservo una clase?", howToBookDesc: "Una vez que encuentres una clase que te guste en la pestaña \"<span class='font-bold text-primary-teal'>Inicio</span>\", haz clic en su tarjeta para ver los detalles. En la página de detalles de la clase, encontrarás los cupos de prueba disponibles y un sencillo <span class='font-bold text-primary-teal'>formulario de reserva</span> para asegurar tu lugar.", offerAClassQ: "¿Qué pasa si quiero ofrecer una clase?", offerAClassQDesc: "Si eres un instructor o un estudio que busca ofrecer clases, visita nuestra sección \"<a href='#offer-a-class' class='text-primary-teal font-bold' onclick='showTab(\"offer-a-class\")'>Ofrecer una Clase</a>\" para obtener más información e inscribirte. ¡Nos encantaría contar contigo!", dance: "Baile", art: "Arte y Manualidades", wellness: "Bienestar", music: "Música", cooking: "Cocina", language: "Idioma", exploreHobbies: "Explora Hobbies por Categoría", howItWorksTitle: "¿Cómo funciona?", howItWorks01Title: "Elige Tu Aventura", howItWorks01Desc: "Explora actividades locales como <strong>Yoga</strong>, <strong>Pintura</strong>, <strong>Baile</strong> o incluso <strong>Clases de Cocina</strong>. ¡Usa nuestros filtros para encontrar rápidamente lo que está cerca de ti!", howItWorks02Title: "Asegura Tu Lugar Gratis", howItWorks02Desc: "Una vez que encuentres una clase que te encante, simplemente haz clic para reservar tu prueba gratuita. ¡Es rápido, fácil y completamente gratis, sin ataduras!", howItWorks03Title: "¡Ve y Diviértete!", howItWorks03Desc: "Dirígete a tu clase y <strong>¡lánzate!</strong> Esta es tu oportunidad de experimentar realmente la actividad, conocer a la gente de allí y ver si te sientes bien. Sin presiones, solo disfruta del viaje.", addEventButton: "Añadir Nuevo Evento", addEventModalTitle: "Añadir Nuevo Evento", eventTitle: "Título del Evento", eventDescription: "Descripción", eventDate: "Fecha y Hora", eventLocation: "Ubicación", eventImageUrl: "URL de la Imagen (Opcional)", addEventButtonSubmit: "Añadir Evento", availableEvents: "Eventos Disponibles Cerca de Ti", communityForum: "Foro de la Comunidad", createPostButton: "Crear Nueva Publicación", createPostModalTitle: "Crear Nueva Publicación de la Comunidad", postUsername: "Tu Nombre", postHobby: "Tu Hobby/Interés", postContent: "Tu Publicación", postImageUrl: "URL de la Imagen (Opcional)", createPostButtonSubmit: "Crear Publicación", offerClassTitle: "Ofrece Tus Clases", offerClassIntro: "¿Eres un instructor o un estudio buscando llegar a nuevos estudiantes? Asóciate con Encuentra Tu Hobby para ofrecer clases de prueba gratuitas y hacer crecer tu comunidad.", providerName: "Tu Nombre / Nombre del Estudio", providerEmail: "Correo Electrónico", providerPhone: "Número de Teléfono (Opcional)", classType: "Tipo de Clase que Ofreces", yourMessage: "Tu Mensaje / Sobre Tu Oferta", submitApplication: "Enviar Solicitud", profileTitle: "Tu Perfil", personalInfo: "Información Personal", editProfile: "Editar Perfil", myBookings: "Mis Reservas", myInterests: "Mis Intereses", manageInterests: "Gestionar Intereses", logout: "Cerrar Sesión", classDetailsTitle: "Detalles y Reserva de Clase", bookYourTrial: "Reserva Tu Prueba Gratuita", yourName: "Tu Nombre", email: "Correo Electrónico", confirmBooking: "Confirmar Reserva", contactUsTitle: "Contáctanos", contactUsText: "¿Tienes preguntas o comentarios? ¡Nos encantaría saber de ti!", phone: "Teléfono:", address: "Dirección:", contactFormPrompt: "O envíanos un mensaje:", privacyPolicyTitle: "Política de Privacidad", privacyPolicyIntro: "Tu privacidad es importante para nosotros. Esta Política de Privacidad explica cómo recopilamos, usamos, divulgamos y salvaguardamos tu información cuando visitas nuestro sitio web.", infoCollection: "Información que Recopilamos", infoCollectionText: "Recopilamos información personal que nos proporcionas voluntariamente cuando te registras en el sitio web, expresas interés en obtener información sobre nosotros o nuestros productos y servicios, cuando participas en actividades en el sitio web, o de cualquier otra forma cuando nos contactas.", howWeUseData: "Cómo Usamos Tus Datos", howWeUseDataText: "Utilizamos los datos recopilados para proporcionar y mejorar nuestros servicios, personalizar tu experiencia, enviarte actualizaciones relevantes y comunicarnos contigo. No vendemos tus datos personales a terceros.", dataSecurity: "Seguridad de Datos", dataSecurityText: "Implementamos una variedad de medidas de seguridad para mantener la seguridad de tu información personal cuando realizas un pedido o ingresas, envías o accedes a tu información personal.", privacyPolicyContact: "Si tienes alguna pregunta sobre esta Política de Privacidad, contáctanos.", termsOfServiceTitle: "Términos de Servicio", termsOfServiceIntro: "¡Bienvenido a Encuentra Tu Hobby! Al usar nuestro sitio web, aceptas cumplir y estar sujeto a los siguientes términos y condiciones.", acceptanceOfTerms: "Aceptación de los Términos", acceptanceOfTermsText: "Al acceder o utilizar nuestro servicio, aceptas estar sujeto a estos Términos. Si no estás de acuerdo con alguna parte de los términos, entonces no podrás acceder al servicio.", userConduct: "Conducta del Usuario", userConductText: "Aceptas utilizar el servicio solo con fines lícitos y de una manera que no infrinja los derechos de, restrinja o inhiba el uso y disfrute del servicio por parte de cualquier otra persona.", disclaimerOfWarranties: "Renuncia de Garantías", disclaimerOfWarrantiesText: "El servicio se proporciona \"TAL CUAL\" y \"SEGÚN DISPONIBILIDAD\". No ofrecemos garantías, expresas o implícitas, y por la presente renunciamos a todas las demás garantías.", termsOfServiceContact: "Para cualquier pregunta sobre estos Términos, por favor contáctanos.", quickLinks: "Enlaces Rápidos", support: "Soporte", connectWithUs: "Conéctate con Nosotros", success: "¡Éxito!", error: "¡Error!", eventAddedSuccess: "¡Nuevo evento añadido con éxito!", postAddedSuccess: "¡Nueva publicación añadida con éxito!", applicationSubmittedSuccess: "¡Solicitud enviada con éxito!", bookingConfirmed: "¡Reserva confirmada!", pleaseEnterNameEmail: "Por favor, introduce tu nombre y correo electrónico para reservar.", general: "General", trialClassSoonTitle: "¡Clases de prueba gratuitas próximamente!", trialClassSoonDesc: "Esta escuela no ofrece actualmente pruebas gratuitas a través de nuestra plataforma, pero estamos trabajando en ello. ¡Vuelve a consultar pronto!" } 
+
+        }; 
+
+ 
+
+        let currentLanguage = 'de';  
+
+ 
+
+        // --- Lógica del Mapa --- 
+
+        function initializeMap(mapId, containerId, filterFunction) { 
+
+            let map = L.map(mapId, { scrollWheelZoom: false }).setView([48.7758, 9.1829], 12); 
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map); 
+
+            map.on('click', () => { map.scrollWheelZoom.enable(); }); 
+
+            map.on('blur', () => { map.scrollWheelZoom.disable(); }); 
+
+             
+
+            // === INICIO DE CAMBIOS: AÑADIR EVENT LISTENER AL MAPA === 
+
+            map.on('moveend', filterFunction); 
+
+            // === FIN DE CAMBIOS === 
+
+ 
+
+            const markers = L.markerClusterGroup(); 
+
+            map.addLayer(markers); // Añadir el grupo al mapa desde el principio 
+
+             
+
+            // Llenar los marcadores la primera vez 
+
+            const cards = document.querySelectorAll(`#${containerId} .event-card`); 
+
+            cards.forEach(card => addMarkerFromCard(card, markers)); 
+
+             
+
+            return { map, markers }; 
+
+        } 
+
+ 
+
+        function addMarkerFromCard(card, markerGroup) { 
+
+            const lat = card.dataset.lat; 
+
+            const lon = card.dataset.lon; 
+
+            if (lat && lon) { 
+
+                const title = card.querySelector('h4').textContent; 
+
+                const location = card.querySelector('.event-location').textContent; 
+
+                const marker = L.marker([lat, lon]); 
+
+                marker.bindPopup(`<b>${title}</b><br>${location}`); 
+
+                card.dataset.markerId = marker._leaflet_id;  
+
+                markerGroup.addLayer(marker); 
+
+            } 
+
+        } 
+
+         
+
+        // --- Lógica de Traducción y Menús --- 
+
+        function applyTranslations() { 
+
+            const elements = document.querySelectorAll('[data-translate]'); 
+
+            elements.forEach(element => { 
+
+                const key = element.getAttribute('data-translate'); 
+
+                if (translations[currentLanguage] && translations[currentLanguage][key]) { 
+
+                    if (key === 'heroHeadline' || key === 'heroText' || key.includes('Desc') || key.includes('Text') || key.includes('Intro')) { 
+
+                        element.innerHTML = translations[currentLanguage][key]; 
+
+                    } else { 
+
+                        element.textContent = translations[currentLanguage][key]; 
+
+                    } 
+
+                } 
+
+            }); 
+
+            const faqLinks = document.querySelectorAll('.faq-answer-content a'); 
+
+            faqLinks.forEach(link => { 
+
+                if (link.getAttribute('onclick') && link.getAttribute('onclick').includes('showTab(\'offer-a-class\')')) { 
+
+                    link.innerHTML = translations[currentLanguage]['offerAClassQDesc'].match(/<a[^>]*>(.*?)<\/a>/)?.[1] || translations[currentLanguage]['offerAClassCta']; 
+
+                } 
+
+            }); 
+
+            const locationInput = getElement('#location-input'); 
+
+            if(locationInput) locationInput.placeholder = "Stuttgart"; 
+
+            const eventLocationInputFilter = getElement('#event-location-input'); 
+
+            if(eventLocationInputFilter) eventLocationInputFilter.placeholder = "Stuttgart"; 
+
+        } 
+
+        function setLanguage(lang) { 
+
+            currentLanguage = lang; 
+
+            applyTranslations(); 
+
+            const selectedLangDesktop = getElement('#selected-language'); 
+
+            if (selectedLangDesktop) selectedLangDesktop.textContent = lang === 'en' ? 'English' : (lang === 'de' ? 'Deutsch' : 'Español'); 
+
+            const selectedLangMobile = getElement('#selected-language-mobile'); 
+
+            if (selectedLangMobile) selectedLangMobile.textContent = lang === 'en' ? 'English' : (lang === 'de' ? 'Deutsch' : 'Español'); 
+
+        } 
+
+        const languageMenuButton = getElement('#language-menu-button'); 
+
+        const languageDropdownContent = getElement('#language-dropdown-content'); 
+
+        if (languageMenuButton && languageDropdownContent) { languageMenuButton.addEventListener('click', () => languageDropdownContent.classList.toggle('hidden')); } 
+
+        const languageMenuButtonMobile = getElement('#language-menu-button-mobile'); 
+
+        const languageDropdownMobileContent = getElement('#language-dropdown-mobile-content'); 
+
+        if (languageMenuButtonMobile && languageDropdownMobileContent) { languageMenuButtonMobile.addEventListener('click', () => languageDropdownMobileContent.classList.toggle('hidden')); } 
+
+        document.addEventListener('click', function(event) { 
+
+            if (languageDropdownContent && languageMenuButton && !languageMenuButton.contains(event.target) && !languageDropdownContent.contains(event.target)) { languageDropdownContent.classList.add('hidden'); } 
+
+            if (languageDropdownMobileContent && languageMenuButtonMobile && !languageMenuButtonMobile.contains(event.target) && !languageDropdownMobileContent.contains(event.target)) { languageDropdownMobileContent.classList.add('hidden'); } 
+
+        }); 
+
+        function showTab(tabId) { 
+
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden')); 
+
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active')); 
+
+            const selectedTab = document.getElementById(tabId); 
+
+            if (selectedTab) selectedTab.classList.remove('hidden'); 
+
+            const activeDesktopLink = document.querySelector(`.nav-menu-desktop .nav-link[data-tab="${tabId}"]`); 
+
+            if (activeDesktopLink) activeDesktopLink.classList.add('active'); 
+
+            const activeMobileLink = document.querySelector(`.mobile-nav-menu .nav-link[data-tab="${tabId}"]`); 
+
+            if (activeMobileLink) activeMobileLink.classList.add('active'); 
+
+            history.pushState(null, '', `#${tabId}`); 
+
+            if (tabId === 'home' && mapHome) mapHome.invalidateSize(); 
+
+            if (tabId === 'events' && mapEvents) mapEvents.invalidateSize(); 
+
+        } 
+
+        function toggleMobileMenu() { 
+
+            const mobileMenu = getElement('#mobile-nav-menu'); 
+
+            if (mobileMenu) mobileMenu.classList.toggle('active'); 
+
+        } 
+
+        const mobileMenuButton = getElement('#mobile-menu-button'); 
+
+        if (mobileMenuButton) mobileMenuButton.addEventListener('click', toggleMobileMenu); 
+
+ 
+
+        // --- Lógica de Modales --- 
+
+        function openModal(modalId) { document.getElementById(modalId).style.display = 'flex'; } 
+
+        function closeModal(modalId) { document.getElementById(modalId).style.display = 'none'; } 
+
+        window.onclick = function(event) { if (event.target.classList.contains('modal')) { event.target.style.display = 'none'; } }; 
+
+         
+
+        function openSchoolInfoModal(button) { 
+
+            const card = button.closest('.event-card'); 
+
+            if (!card) return; 
+
+            getElement('#modal-school-title').textContent = card.querySelector('h4').textContent; 
+
+            getElement('#modal-school-location').textContent = card.querySelector('.event-location').textContent; 
+
+            getElement('#modal-school-description').textContent = card.querySelector('.text-gray-600').textContent; 
+
+            const rating = parseFloat(card.dataset.rating) || 0; 
+
+            getElement('#modal-school-rating-text').textContent = `${rating.toFixed(1)} / 5.0`; 
+
+            const starsContainer = getElement('#modal-school-rating-stars'); 
+
+            starsContainer.innerHTML = ''; 
+
+            for(let i = 1; i <= 5; i++) { 
+
+                const star = document.createElement('i'); 
+
+                star.classList.add('fas', 'fa-star'); 
+
+                if (i > rating) star.classList.add('text-gray-300'); 
+
+                starsContainer.appendChild(star); 
+
+            } 
+
+            getElement('#modal-school-review').textContent = card.dataset.review || ''; 
+
+            getElement('#modal-school-image').src = card.querySelector('img').src; 
+
+            openModal('schoolInfoModal'); 
+
+        } 
+
+ 
+
+        // --- Lógica de Carruseles, FAQ, etc. --- 
+
+        let currentHeroImageIndex = 0; const heroImages = document.querySelectorAll('.hero-background-image'); function changeHeroImage() { if (heroImages.length === 0) return; heroImages[currentHeroImageIndex].classList.remove('active'); currentHeroImageIndex = (currentHeroImageIndex + 1) % heroImages.length; heroImages[currentHeroImageIndex].classList.add('active'); } if (heroImages.length > 1) setInterval(changeHeroImage, 5000); 
+
+        const hobbyCarousels = { 'dance-carousel': { currentIndex: 0, intervalId: null }, 'art-carousel': { currentIndex: 0, intervalId: null }, 'wellness-carousel': { currentIndex: 0, intervalId: null } }; function startHobbyCarousel(carouselId) { const container = getElement(`#${carouselId}`); const images = container ? container.querySelectorAll('.hobby-image') : []; const hobbyDisplay = container ? container.nextElementSibling : null; if (images.length === 0 || !hobbyDisplay) return; function updateHobbyCarousel() { images.forEach(img => img.classList.remove('active')); images[hobbyCarousels[carouselId].currentIndex].classList.add('active'); hobbyDisplay.textContent = images[hobbyCarousels[carouselId].currentIndex].getAttribute('data-hobby'); hobbyCarousels[carouselId].currentIndex = (hobbyCarousels[carouselId].currentIndex + 1) % images.length; } updateHobbyCarousel(); if (images.length > 1) hobbyCarousels[carouselId].intervalId = setInterval(updateHobbyCarousel, 3000); } 
+
+        let testimonialIntervalId; function initializeTestimonialCarousel() { const testimonials = document.querySelectorAll('.testimonial-slide'); const dots = document.querySelectorAll('.dot'); let currentTestimonialIndex = 0; if (testimonials.length === 0 || dots.length === 0 || testimonials.length !== dots.length) return; function showTestimonialClosure(index) { testimonials.forEach((slide, i) => slide.classList.toggle('active', i === index)); dots.forEach((dot, i) => dot.classList.toggle('active', i === index)); currentTestimonialIndex = index; } function nextTestimonialClosure() { const nextIndex = (currentTestimonialIndex + 1) % testimonials.length; showTestimonialClosure(nextIndex); } dots.forEach((dot, index) => dot.onclick = () => showTestimonialClosure(index)); showTestimonialClosure(0); if (testimonialIntervalId) clearInterval(testimonialIntervalId); testimonialIntervalId = setInterval(nextTestimonialClosure, 7000); } 
+
+        document.querySelectorAll('.faq-question-header').forEach(header => { header.addEventListener('click', () => { const faqItem = header.closest('.faq-item'); faqItem.classList.toggle('active'); }); }); 
+
+ 
+
+        // === INICIO DE CAMBIOS: LÓGICA DE FILTRADO UNIFICADA === 
+
+        // Estas funciones ahora solo llaman a la función principal de actualización 
+
+        function updateHomeListings() { 
+
+            updateListings(mapHome, 'classes-container', { 
+
+                category: '#category-select', 
+
+                location: '#location-input', 
+
+                date: '#date-select' 
+
+            }); 
+
+        } 
+
+ 
+
+        function updateEventsListings() { 
+
+            updateListings(mapEvents, 'events-container', { 
+
+                category: '#event-category-select', 
+
+                location: '#event-location-input', 
+
+                date: '#event-date-select' 
+
+            }); 
+
+        } 
+
+ 
+
+        // Función principal que actualiza la lista de tarjetas basada en los filtros Y en lo que se ve en el mapa 
+
+        function updateListings(map, containerId, filterIds) { 
+
+            if (!map) return; // Salir si el mapa no está listo 
+
+ 
+
+            // 1. Obtener los valores de los filtros 
+
+            const selectedCategory = getElement(filterIds.category).value; 
+
+            const locationInput = getElement(filterIds.location).value.toLowerCase(); 
+
+            const dateInput = getElement(filterIds.date).value; 
+
+ 
+
+            // 2. Obtener los límites geográficos del mapa visible 
+
+            const bounds = map.getBounds(); 
+
+ 
+
+            // 3. Recorrer todas las tarjetas 
+
+            const cards = document.querySelectorAll(`#${containerId} .event-card`); 
+
+            cards.forEach(card => { 
+
+                // 4. Comprobar si la tarjeta cumple con los criterios de los filtros 
+
+                const cardCategory = card.getAttribute('data-category'); 
+
+                const cardLocation = card.getAttribute('data-location').toLowerCase(); 
+
+                const cardDate = card.getAttribute('data-date'); 
+
+                const isPlace = card.dataset.type === 'place'; 
+
+                 
+
+                const categoryMatch = selectedCategory === '' || cardCategory === selectedCategory; 
+
+                const locationMatch = locationInput === '' || cardLocation.includes(locationInput); 
+
+                const dateMatch = isPlace || dateInput === '' || cardDate === dateInput; 
+
+                const filterMatch = categoryMatch && locationMatch && dateMatch; 
+
+ 
+
+                // 5. Comprobar si la tarjeta está dentro de los límites del mapa 
+
+                const lat = card.dataset.lat; 
+
+                const lon = card.dataset.lon; 
+
+                let inBounds = true; // Por defecto es visible si no tiene coordenadas 
+
+                if (lat && lon) { 
+
+                    inBounds = bounds.contains(L.latLng(lat, lon)); 
+
+                } 
+
+ 
+
+                // 6. Mostrar la tarjeta solo si cumple AMBAS condiciones 
+
+                if (filterMatch && inBounds) { 
+
+                    card.style.display = 'block'; 
+
+                } else { 
+
+                    card.style.display = 'none'; 
+
+                } 
+
+            }); 
+
+        } 
+
+        // === FIN DE CAMBIOS === 
+
+ 
+
+        // --- Lógica para añadir elementos dinámicamente --- 
+
+        function createEventCard(title, description, dateTime, location, category, imageUrl, lat, lon) { 
+
+            const container = getElement('#events-container'); 
+
+            if (!container) return; 
+
+            const cardElement = document.createElement('div'); 
+
+            cardElement.classList.add('event-card'); 
+
+            cardElement.setAttribute('data-category', category); 
+
+            cardElement.setAttribute('data-location', location); 
+
+            cardElement.setAttribute('data-date', dateTime.split('T')[0]); 
+
+            if(lat && lon) { cardElement.setAttribute('data-lat', lat); cardElement.setAttribute('data-lon', lon); } 
+
+            const dateObj = new Date(dateTime); 
+
+            const formattedDate = dateObj.toLocaleDateString(currentLanguage, { year: 'numeric', month: 'long', day: 'numeric' }) + ' - ' + dateObj.toLocaleTimeString(currentLanguage, { hour: '2-digit', minute: '2-digit' }); 
+
+            cardElement.innerHTML = `<img src="${imageUrl || 'https://placehold.co/400x200/cccccc/333333?text=No+Image'}" alt="${title}" class="w-full h-48 object-cover"><div class="event-card-content p-4"><h4 class="text-xl font-bold text-gray-800 mb-2">${title}</h4><p class="event-date text-primary-teal text-sm mb-1"><i class="far fa-calendar-alt mr-2"></i>${formattedDate}</p><p class="event-location text-gray-600 text-sm mb-2"><i class="fas fa-map-marker-alt mr-2"></i>${location}</p><p class="text-gray-700 text-sm">${description}</p><button class="gradient-button text-white font-bold py-2 px-4 rounded-full mt-4 w-full" onclick="openModal('classDetailModal')">Learn More</button></div>`; 
+
+            container.prepend(cardElement); 
+
+            if (lat && lon && markersEvents) { addMarkerFromCard(cardElement, markersEvents); } 
+
+        } 
+
+        async function addNewEvent() { 
+
+            const title = getElement('#addEventModal #event-title').value; 
+
+            const description = getElement('#addEventModal #event-description').value; 
+
+            const dateTime = getElement('#addEventModal #event-date-time').value; 
+
+            const location = getElement('#addEventModal #event-location').value; 
+
+            const category = getElement('#addEventModal #event-category').value; 
+
+            const imageUrl = getElement('#addEventModal #event-image-url').value; 
+
+            if (!title || !description || !dateTime || !location || !category) { showMessage(translations[currentLanguage]['error'], "Please fill in all required event fields."); return false; } 
+
+            try { 
+
+                const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(location)}`); 
+
+                const data = await response.json(); 
+
+                if (data && data.length > 0) { 
+
+                    createEventCard(title, description, dateTime, location, category, imageUrl, data[0].lat, data[0].lon); 
+
+                } else { 
+
+                    createEventCard(title, description, dateTime, location, category, imageUrl, null, null); 
+
+                    showMessage(translations[currentLanguage]['error'], `Location "${location}" not found on map.`); 
+
+                } 
+
+            } catch (error) { 
+
+                console.error("Geocoding error:", error); 
+
+                createEventCard(title, description, dateTime, location, category, imageUrl, null, null); 
+
+                showMessage(translations[currentLanguage]['error'], "Could not retrieve location data."); 
+
+            } 
+
+            closeModal('addEventModal'); 
+
+            updateEventsListings(); 
+
+            showMessage(translations[currentLanguage]['success'], translations[currentLanguage]['eventAddedSuccess']); 
+
+            getElement('#addEventModal #event-title').value = ''; getElement('#addEventModal #event-description').value = ''; getElement('#addEventModal #event-date-time').value = ''; getElement('#addEventModal #event-location').value = ''; getElement('#addEventModal #event-category').value = ''; getElement('#addEventModal #event-image-url').value = ''; 
+
+            return false; 
+
+        } 
+
+        function createPostElement(username, hobby, category, content, imageUrl) { const container = getElement('#community-posts-container'); if (!container) return; const postElement = document.createElement('div'); postElement.classList.add('community-post'); postElement.setAttribute('data-category', category); const initials = username.split(' ').map(n => n[0]).join('').toUpperCase(); postElement.innerHTML = `<div class="community-post-header"><div class="community-post-avatar">${initials}</div><div><p class="community-post-username">${username}</p><p class="community-post-hobby">${hobby}</p></div></div><p class="text-gray-700 mb-4">${content}</p>${imageUrl ? `<img src="${imageUrl}" alt="Post image" class="community-post-image">` : ''}<div class="community-post-actions"><button><i class="far fa-heart"></i> Like</button><button><i class="far fa-comment"></i> Comment</button><button><i class="fas fa-share"></i> Share</button></div>`; container.prepend(postElement); } 
+
+        function addNewPost() { const username = getElement('#addPostModal #post-username').value; const hobby = getElement('#addPostModal #post-hobby').value; const category = getElement('#addPostModal #post-category').value; const content = getElement('#addPostModal #post-content').value; const imageUrl = getElement('#addPostModal #post-image-url').value; if (!username || !hobby || !category || !content) { showMessage(translations[currentLanguage]['error'], "Please fill in all required post fields."); return false; } createPostElement(username, hobby, category, content, imageUrl); closeModal('addPostModal'); filterPosts(); showMessage(translations[currentLanguage]['success'], translations[currentLanguage]['postAddedSuccess']); getElement('#addPostModal #post-username').value = ''; getElement('#addPostModal #post-hobby').value = ''; getElement('#addPostModal #post-category').value = ''; getElement('#addPostModal #post-content').value = ''; getElement('#addPostModal #post-image-url').value = ''; return false; } 
+
+        function filterPosts() { const selectedCategory = getElement('#post-category-select').value; const posts = document.querySelectorAll('#community-posts-container .community-post'); posts.forEach(post => { const postCategory = post.getAttribute('data-category'); if (selectedCategory === '' || postCategory === selectedCategory) { post.style.display = 'block'; } else { post.style.display = 'none'; } }); } 
+
+        function submitOfferClassForm() { const providerName = getElement('#provider-name').value; const providerEmail = getElement('#provider-email').value; const classType = getElement('#class-type').value; if (!providerName || !providerEmail || !classType) { showMessage(translations[currentLanguage]['error'], "Please fill in all required fields for offering a class."); return false; } showMessage(translations[currentLanguage]['success'], translations[currentLanguage]['applicationSubmittedSuccess']); getElement('#provider-name').value = ''; getElement('#provider-email').value = ''; getElement('#provider-phone').value = ''; getElement('#class-type').value = ''; getElement('#provider-message').value = ''; return false; } 
+
+        function handleBooking() { const bookingName = getElement('#booking-name').value; const bookingEmail = getElement('#booking-email').value; if (!bookingName || !bookingEmail) { showMessage(translations[currentLanguage]['error'], translations[currentLanguage]['pleaseEnterNameEmail']); return false; } showMessage(translations[currentLanguage]['success'], translations[currentLanguage]['bookingConfirmed']); closeModal('classDetailModal'); getElement('#booking-name').value = ''; getElement('#booking-email').value = ''; return false; } 
+
+        function showMessage(title, message) { const messageBox = document.createElement('div'); messageBox.style.cssText = `position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 1001; text-align: center; max-width: 300px; width: 90%; animation: fadeIn 0.3s ease-out;`; messageBox.innerHTML = `<h4 class="font-bold text-lg mb-2">${title}</h4><p class="text-gray-700 mb-4">${message}</p><button class="gradient-button text-white font-bold py-2 px-4 rounded-full" onclick="this.parentNode.remove()">OK</button>`; document.body.appendChild(messageBox); } 
+
+ 
+
+        // --- Lógica de Carga Inicial --- 
+
+        document.addEventListener('DOMContentLoaded', () => { 
+
+            setLanguage('de'); 
+
+            const initialTab = window.location.hash ? window.location.hash.substring(1) : 'home'; 
+
+            showTab(initialTab); 
+
+ 
+
+            // === INICIO DE CAMBIOS: PASAR LA FUNCIÓN DE FILTRADO AL INICIALIZAR EL MAPA === 
+
+            const homeMapData = initializeMap('hobby-map-home', 'classes-container', updateHomeListings); 
+
+            mapHome = homeMapData.map; 
+
+            markersHome = homeMapData.markers; 
+
+             
+
+            const eventsMapData = initializeMap('hobby-map-events', 'events-container', updateEventsListings); 
+
+            mapEvents = eventsMapData.map; 
+
+            markersEvents = eventsMapData.markers; 
+
+            // === FIN DE CAMBIOS === 
+
+             
+
+            if (heroImages.length > 0) heroImages[0].classList.add('active'); 
+
+            for (const carouselId in hobbyCarousels) startHobbyCarousel(carouselId); 
+
+            initializeTestimonialCarousel(); 
+
+             
+
+            // Llamar a las funciones de actualización una vez al cargar la página 
+
+            updateHomeListings(); 
+
+            updateEventsListings(); 
+
+            filterPosts(); 
+
+        }); 
+
+ 
+
+        // Traducciones de mensajes 
+
+        translations.en.success = "Success!"; translations.en.error = "Error!"; translations.en.eventAddedSuccess = "New event added successfully!"; translations.en.postAddedSuccess = "New post added successfully!"; translations.en.applicationSubmittedSuccess = "Application submitted successfully!"; translations.en.bookingConfirmed = "Booking confirmed!"; translations.en.pleaseEnterNameEmail = "Please enter your name and email to book."; translations.en.general = "General"; 
+
+        translations.de.success = "Erfolg!"; translations.de.error = "Fehler!"; translations.de.eventAddedSuccess = "Neues Event erfolgreich hinzugefügt!"; translations.de.postAddedSuccess = "Neuer Beitrag erfolgreich hinzugefügt!"; translations.de.applicationSubmittedSuccess = "Bewerbung erfolgreich eingereicht!"; translations.de.bookingConfirmed = "Buchung bestätigt!"; translations.de.pleaseEnterNameEmail = "Bitte geben Sie Ihren Namen und Ihre E-Mail-Adresse ein, um zu buchen."; translations.de.general = "Allgemein"; 
+
+        translations.es.success = "¡Éxito!"; translations.es.error = "¡Error!"; translations.es.eventAddedSuccess = "¡Nuevo evento añadido con éxito!"; translations.es.postAddedSuccess = "¡Nueva publicación añadida con éxito!"; translations.es.applicationSubmittedSuccess = "¡Solicitud enviada con éxito!"; translations.es.bookingConfirmed = "¡Reserva confirmada!"; translations.es.pleaseEnterNameEmail = "Por favor, introduce tu nombre y correo electrónico para reservar."; translations.es.general = "General"; 
+
+    </script> 
+
+</body> 
+
+</html> 
